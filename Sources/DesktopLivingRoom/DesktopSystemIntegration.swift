@@ -7,7 +7,7 @@ enum DesktopSystemIntegration {
     static func showFinderFileMenu(for urls: [URL], completion: @escaping (String?) -> Void) {
         guard AXIsProcessTrusted() else {
             requestAccessibility()
-            completion("请在辅助功能中允许桌面客厅，再次右键即可打开 Finder 原生文件菜单。")
+            completion("请在辅助功能中允许 Little Living，再次右键即可打开 Finder 原生文件菜单。")
             return
         }
         guard !urls.isEmpty,

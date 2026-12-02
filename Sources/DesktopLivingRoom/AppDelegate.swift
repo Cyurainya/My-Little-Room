@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.statusItem = statusItem
-        statusItem.button?.image = NSImage(systemSymbolName: "house.fill", accessibilityDescription: "桌面客厅")
+        statusItem.button?.image = NSImage(systemSymbolName: "house.fill", accessibilityDescription: "Little Living")
         let menu = NSMenu()
         menu.addItem(withTitle: "添加文件到书架…", action: #selector(importShelf), keyEquivalent: "").target = self
         menu.addItem(withTitle: "添加图片到照片墙…", action: #selector(importPhotos), keyEquivalent: "").target = self
@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(withTitle: "隐藏房间", action: #selector(hideRoom), keyEquivalent: "h").target = self
         menu.addItem(withTitle: "显示房间", action: #selector(showRoom), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "退出桌面客厅", action: #selector(quit), keyEquivalent: "q").target = self
+        menu.addItem(withTitle: "退出 Little Living", action: #selector(quit), keyEquivalent: "q").target = self
         statusItem.menu = menu
 
         let mainMenu = NSMenu()

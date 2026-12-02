@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
-APP_PATH="$PROJECT_ROOT/build/DesktopLivingRoom.app"
+APP_PATH="$PROJECT_ROOT/build/Little Living.app"
 MACOS_DIR="$APP_PATH/Contents/MacOS"
 RESOURCE_DIR="$APP_PATH/Contents/Resources"
 
@@ -36,10 +36,10 @@ cat > "$APP_PATH/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleExecutable</key><string>DesktopLivingRoom</string>
+  <key>CFBundleExecutable</key><string>Little Living</string>
   <key>CFBundleIdentifier</key><string>local.desktoplivingroom.app</string>
-  <key>CFBundleName</key><string>桌面客厅</string>
-  <key>CFBundleDisplayName</key><string>My Little Room · 桌面客厅</string>
+  <key>CFBundleName</key><string>Little Living</string>
+  <key>CFBundleDisplayName</key><string>Little Living</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1</string>
@@ -60,7 +60,7 @@ python3 "$PROJECT_ROOT/scripts/build-progress.py" \
   -framework ApplicationServices \
   -framework AVFoundation \
   "$PROJECT_ROOT"/Sources/DesktopLivingRoom/*.swift \
-  -o "$MACOS_DIR/DesktopLivingRoom"
+  -o "$MACOS_DIR/Little Living"
 
 printf '正在签名应用…\n'
 python3 "$PROJECT_ROOT/scripts/sign-app.py" "$APP_PATH"

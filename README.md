@@ -1,4 +1,4 @@
-# My Little Room · 桌面客厅
+# Little Living
 
 把 Mac 桌面布置成一间圣诞客厅。文件可以显示在书架上，照片可以放进照片墙，唱片机可以播放房间歌单或控制网易云音乐。
 
@@ -19,10 +19,10 @@ cd My-Little-Room
 zsh ./build-and-run.command
 ```
 
-脚本会编译 Swift 源码、复制房间素材、签名并启动 `build/DesktopLivingRoom.app`。后续修改源码后，退出旧进程，再运行同一条构建命令：
+脚本会编译 Swift 源码、复制房间素材、签名并启动 `build/Little Living.app`。后续修改源码后，退出旧进程，再运行同一条构建命令：
 
 ```sh
-killall DesktopLivingRoom 2>/dev/null
+killall "Little Living" 2>/dev/null
 zsh ./build-and-run.command
 ```
 
@@ -30,12 +30,12 @@ zsh ./build-and-run.command
 
 ## 第一次使用
 
-1. 在 macOS 提示时允许桌面客厅访问桌面文件。
-2. 如需显示 Finder 原生右键菜单或控制网易云音乐，请在“系统设置 → 隐私与安全性 → 辅助功能”中添加并启用桌面客厅。
+1. 在 macOS 提示时允许 Little Living 访问桌面文件。
+2. 如需显示 Finder 原生右键菜单或控制网易云音乐，请在“系统设置 → 隐私与安全性 → 辅助功能”中添加并启用 Little Living。
 3. 菜单栏的小房子可添加文件、隐藏或显示客厅、打开权限设置并退出应用。
 4. 点击唱片机，或按 `Command+Shift+M`，打开音乐卡片。
 
-启动后，程序坞（Dock）会显示沙发图标。点击该图标可重新显示房间。退出时，可在菜单栏小房子中选择“退出桌面客厅”，也可在 Dock 的沙发图标上右键选择“退出”。
+启动后，程序坞（Dock）会显示沙发图标。点击该图标可重新显示房间。退出时，可在菜单栏小房子中选择“退出 Little Living”，也可在 Dock 的沙发图标上右键选择“退出”。
 
 应用运行在桌面图标之上，所以桌面文件和客厅物件都能在同一个画面中操作。菜单栏提供隐藏客厅的入口，暂时隐藏后即可使用被遮挡的普通桌面区域。
 

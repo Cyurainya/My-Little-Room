@@ -329,7 +329,7 @@ final class RoomCanvas: NSView, NSDraggingSource {
         guard let window else { return }
         if !DesktopSystemIntegration.showFinderDesktopMenu(in: window, event: event) {
             DesktopSystemIntegration.requestAccessibility()
-            showMessage("请在辅助功能中允许桌面客厅，再次右键即可打开 Finder 系统菜单。")
+            showMessage("请在辅助功能中允许 Little Living，再次右键即可打开 Finder 系统菜单。")
         }
     }
 
