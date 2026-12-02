@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        NSApp.setActivationPolicy(.regular)
         let screen = NSScreen.main ?? NSScreen.screens[0]
         let panel = RoomWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false, screen: screen)
         panel.isOpaque = false
@@ -42,6 +42,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "显示房间", action: #selector(showRoom), keyEquivalent: "").target = self
         menu.addItem(withTitle: "退出桌面客厅", action: #selector(quit), keyEquivalent: "q").target = self
         statusItem.menu = menu
+
+        let mainMenu = NSMenu()
+        let applicationMenu = NSMenuItem()
+        applicationMenu.submenu = menu.copy() as? NSMenu
+        mainMenu.addItem(applicationMenu)
+        NSApp.mainMenu = mainMenu
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showRoom()
+        return true
     }
 
     @objc func importShelf() { room?.importItems(as: .shelf) }
