@@ -65,5 +65,7 @@ python3 "$PROJECT_ROOT/scripts/build-progress.py" \
 printf '正在签名应用…\n'
 python3 "$PROJECT_ROOT/scripts/sign-app.py" "$APP_PATH"
 printf '正在启动应用…\n'
+pkill -x "Little Living" 2>/dev/null || true
+sleep 0.3
 open "$APP_PATH"
 printf 'Started %s\n' "$APP_PATH"

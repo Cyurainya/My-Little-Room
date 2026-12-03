@@ -297,6 +297,7 @@ final class MusicCard: NSVisualEffectView {
             MusicClient.requestPermission()
             return
         }
+        player.pause()
         generation = UUID()
         reading = true
         let request = generation
@@ -312,15 +313,10 @@ final class MusicCard: NSVisualEffectView {
         guard !reading else { return }
         reading = true
         let request = generation
-        client.read { [weak self] snapshot in
+        client.perform(.pause) { [weak self] _ in
             guard let self, self.active, self.isLocal, request == self.generation else { return }
-            let play = { [weak self] in
-                guard let self, self.active, self.isLocal, request == self.generation else { return }
-                self.reading = false
-                self.player.play(path: path)
-            }
-            if snapshot.isPlaying == true { self.client.perform(.pause) { _ in play() } }
-            else { play() }
+            self.reading = false
+            self.player.play(path: path)
         }
         updateLocalState(reloadList: false)
     }
@@ -362,10 +358,15 @@ final class MusicCard: NSVisualEffectView {
             self.addButton.isEnabled = true
             guard let latestAddedPath, self.active, self.isLocal else { return }
             self.generation = UUID()
-            self.reading = false
-            self.player.play(path: latestAddedPath)
-            self.client.perform(.pause) { _ in }
+            let request = self.generation
+            self.reading = true
             self.updateLocalState(reloadList: true)
+            self.client.perform(.pause) { [weak self] _ in
+                guard let self, self.active, self.isLocal, request == self.generation else { return }
+                self.reading = false
+                self.player.play(path: latestAddedPath)
+                self.updateLocalState(reloadList: true)
+            }
         }
     }
     @objc private func openMusic() {

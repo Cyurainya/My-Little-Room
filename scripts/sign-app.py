@@ -14,6 +14,7 @@ if not signing.exists() and previous_location.is_dir():
     signing.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(previous_location), str(signing))
 keychain = signing / "development.keychain-db"
+stable_keychain = pathlib.Path.home() / "Library" / "Keychains" / "DesktopLivingRoomDevelopment.keychain-db"
 password_file = signing / "password"
 if not keychain.is_file() or not password_file.is_file():
     if keychain.exists() or password_file.exists():
@@ -24,18 +25,34 @@ if not keychain.is_file() or not password_file.is_file():
     sys.exit(0)
 
 password = password_file.read_text().strip()
-unlock = subprocess.run(["security", "unlock-keychain", "-p", password, str(keychain)])
+
+stable_keychain.parent.mkdir(parents=True, exist_ok=True)
+if not stable_keychain.exists():
+    subprocess.run(["security", "create-keychain", "-p", password, str(stable_keychain)], check=True)
+    subprocess.run([
+        "security", "import", str(signing / "identity.p12"), "-k", str(stable_keychain),
+        "-P", password, "-T", "/usr/bin/codesign"
+    ], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([
+        "security", "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:",
+        "-s", "-k", password, str(stable_keychain)
+    ], check=True, stdout=subprocess.DEVNULL)
+
+unlock = subprocess.run([
+    "security", "unlock-keychain", "-p", password, str(stable_keychain)
+], capture_output=True, text=True)
 if unlock.returncode:
-    print("固定签名钥匙串解锁失败，改用临时本地签名。更新构建后，macOS 可能需要重新授权辅助功能。")
-    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", sys.argv[1]], check=True)
-    subprocess.run(["codesign", "--verify", "--strict", sys.argv[1]], check=True)
-    sys.exit(0)
+    sys.exit(
+        "无法解锁稳定签名钥匙串。为避免更换应用签名并使辅助功能授权失效，已停止构建。\n"
+        + unlock.stderr.strip()
+    )
+
 previous = shlex.split(subprocess.check_output(["security", "list-keychains", "-d", "user"], text=True))
 try:
-    search_list = list(dict.fromkeys(previous + [str(keychain)]))
+    search_list = list(dict.fromkeys(previous + [str(stable_keychain)]))
     subprocess.run(["security", "list-keychains", "-d", "user", "-s", *search_list], check=True)
     subprocess.run([
-        "codesign", "--force", "--deep", "--keychain", str(keychain),
+        "codesign", "--force", "--deep", "--keychain", str(stable_keychain),
         "--sign", "Desktop Living Room Local Development", sys.argv[1]
     ], check=True)
 finally:
