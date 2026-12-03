@@ -8,6 +8,7 @@ final class RoomCanvas: NSView, NSDraggingSource {
     let stateStore = RoomStateStore()
     var items: [DisplayItem] = []
     var desktopFiles: [URL] = []
+    let desktopThumbnails = NSCache<NSString, NSImage>()
     var roomImage: NSImage?
     var bookImages: [NSImage] = []
     var frameImages: [PictureFrame] = []
@@ -80,6 +81,7 @@ final class RoomCanvas: NSView, NSDraggingSource {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        desktopThumbnails.totalCostLimit = 8 * 1024 * 1024
         loadArtwork()
         loadState()
         refreshDesktopFiles()
@@ -196,6 +198,7 @@ final class RoomCanvas: NSView, NSDraggingSource {
                   let frame = itemBounds()[clickedPath] {
             photoEdit = PhotoEdit(path: clickedPath, startPoint: point, startRect: frame,
                                   originalLayout: item.photoLayout,
+                                  originalLayoutVersion: item.photoLayoutVersion,
                                   resizing: photoResizeHandle(in: frame).contains(point))
         }
         needsDisplay = true
@@ -255,6 +258,7 @@ final class RoomCanvas: NSView, NSDraggingSource {
         let limited = Self.constrainedPhotoRect(proposed,
             aspect: frame.image.size.width / frame.image.size.height, within: photoEditingBounds)
         items[index].photoLayout = artworkCoordinates(limited)
+        items[index].photoLayoutVersion = 2
         needsDisplay = true
     }
 
@@ -297,6 +301,7 @@ final class RoomCanvas: NSView, NSDraggingSource {
         if musicCard != nil { closeMusicCard(); return }
         guard let edit = photoEdit, let index = items.firstIndex(where: { $0.path == edit.path }) else { return }
         items[index].photoLayout = edit.originalLayout
+        items[index].photoLayoutVersion = edit.originalLayoutVersion
         photoEdit = nil
         photoEditCancelled = true
         needsDisplay = true

@@ -43,6 +43,7 @@ extension RoomCanvas {
 
     @discardableResult
     func removePresentations(for paths: Set<String>) -> Bool {
+        let removedKinds = Set(items.filter { paths.contains($0.path) }.map(\DisplayItem.kind))
         let remaining = items.filter { !paths.contains($0.path) }
         let removedCount = items.count - remaining.count
         guard removedCount > 0 else { return false }
@@ -54,6 +55,8 @@ extension RoomCanvas {
         }
         items = remaining
         refreshDesktopFiles()
+        if removedKinds.contains(.shelf) { soundPlayer.play(.shelfRemoved) }
+        if removedKinds.contains(.photo) { soundPlayer.play(.photoRemoved) }
         showMessage("已移出 \(removedCount) 项")
         return true
     }

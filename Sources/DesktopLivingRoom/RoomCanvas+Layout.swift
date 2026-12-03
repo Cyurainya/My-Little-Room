@@ -4,15 +4,15 @@ import UniformTypeIdentifiers
 import ApplicationServices
 
 extension RoomCanvas {
-    static let artworkSize = NSSize(width: 2848, height: 1600)
+    static let artworkSize = NSSize(width: 2048, height: 1360)
 
-    // Usable shelf sections avoid the wreath, ornaments, trees and record player painted into the background.
+    // Usable shelf sections avoid the ornaments, trees and record player painted into the background.
     // Coordinates use the original image pixels, with y increasing downwards.
     static let shelfSlots: [NSRect] = {
         let sections: [(left: CGFloat, right: CGFloat, topLeft: CGFloat, topRight: CGFloat, count: Int)] = [
-            (95, 315, 312, 317, 4),
-            (92, 310, 557, 563, 4),
-            (575, 714, 808, 812, 2)
+            (250, 638, 226, 226, 4),
+            (410, 540, 388, 388, 2),
+            (250, 535, 543, 543, 4)
         ]
         return sections.flatMap { section in
             let cellWidth = (section.right - section.left) / CGFloat(section.count)
@@ -20,15 +20,15 @@ extension RoomCanvas {
                 let fraction = (CGFloat(column) + 0.5) / CGFloat(section.count)
                 let baseline = section.topLeft + (section.topRight - section.topLeft) * fraction
                 return NSRect(x: section.left + CGFloat(column) * cellWidth + 3,
-                              y: baseline - 180, width: cellWidth - 6, height: 180)
+                              y: baseline - 130, width: cellWidth - 6, height: 130)
             }
         }
     }()
 
-    static let feltBoard = NSRect(x: 1825, y: 245, width: 470, height: 395)
+    static let feltBoard = NSRect(x: 1305, y: 190, width: 290, height: 290)
     static let photoSlots: [NSRect] = (0..<6).map { index in
-        NSRect(x: 1845 + CGFloat(index % 3) * 145,
-               y: 280 + CGFloat(index / 3) * 150, width: 125, height: 135)
+        NSRect(x: 1315 + CGFloat(index % 3) * 90,
+               y: 210 + CGFloat(index / 3) * 120, width: 80, height: 110)
     }
 
     static func bottomAlignedRect(imageSize: NSSize, in slot: NSRect) -> NSRect {
@@ -46,9 +46,19 @@ extension RoomCanvas {
     }
 
     var artworkBounds: NSRect {
+        let visible: NSRect
+        if let window, let screen = window.screen {
+            visible = bounds.intersection(convert(window.convertFromScreen(screen.visibleFrame), from: nil))
+        } else {
+            visible = bounds
+        }
         let scale = max(bounds.width / Self.artworkSize.width, bounds.height / Self.artworkSize.height)
         let size = NSSize(width: Self.artworkSize.width * scale, height: Self.artworkSize.height * scale)
-        return NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2,
+        let centeredY = bounds.midY - size.height / 2
+        // Keep the top shelf below the menu bar while the artwork fills the screen.
+        let shelfTop = Self.shelfSlots.map(\.minY).min() ?? 0
+        let originY = min(bounds.minY, max(centeredY, visible.minY + 12 - shelfTop * scale))
+        return NSRect(x: bounds.midX - size.width / 2, y: originY,
                       width: size.width, height: size.height)
     }
 
@@ -90,13 +100,13 @@ extension RoomCanvas {
         NSRect(x: frame.maxX - 12, y: frame.maxY - 12, width: 12, height: 12)
     }
 
-    // Coordinates are relative to the supplied 2848 × 1600 room artwork.
-    var shelfBounds: NSRect { rect(75 / 2848, 55 / 1600, 660 / 2848, 770 / 1600) }
+    // Coordinates are relative to the supplied 2048 × 1360 room artwork.
+    var shelfBounds: NSRect { artworkRect(NSRect(x: 240, y: 100, width: 410, height: 455)) }
     var photoBounds: NSRect { artworkRect(Self.feltBoard) }
-    var clockBounds: NSRect { artworkRect(NSRect(x: 2395, y: 375, width: 340, height: 100)) }
-    var lampBounds: NSRect { artworkRect(NSRect(x: 1815, y: 570, width: 275, height: 410)) }
-    var fireplaceBounds: NSRect { artworkRect(NSRect(x: 2355, y: 830, width: 420, height: 390)) }
-    var recordBounds: NSRect { artworkRect(NSRect(x: 80, y: 695, width: 470, height: 315)) }
+    var clockBounds: NSRect { artworkRect(NSRect(x: 1340, y: 108, width: 230, height: 38)) }
+    var lampBounds: NSRect { artworkRect(NSRect(x: 1280, y: 450, width: 190, height: 300)) }
+    var fireplaceBounds: NSRect { artworkRect(NSRect(x: 1645, y: 625, width: 310, height: 290)) }
+    var recordBounds: NSRect { artworkRect(NSRect(x: 85, y: 570, width: 280, height: 215)) }
 
     func itemBounds() -> [String: NSRect] {
         var result: [String: NSRect] = [:]
@@ -112,7 +122,18 @@ extension RoomCanvas {
             let frameSize = pictureFrame(for: item)?.image.size ?? slot.size
             var destination = Self.bottomAlignedRect(imageSize: frameSize, in: slot)
             destination.origin.y = slot.midY - destination.height / 2
-            if let savedLayout = item.photoLayout { destination = artworkRect(savedLayout) }
+            if let savedLayout = item.photoLayout {
+                var layout = savedLayout
+                if item.photoLayoutVersion != 2 {
+                    // Preserve the position within the old felt board when upgrading room artwork.
+                    let oldBoard = NSRect(x: 1825, y: 245, width: 470, height: 395)
+                    let scale = Self.feltBoard.width / oldBoard.width
+                    layout = NSRect(x: Self.feltBoard.minX + (layout.minX - oldBoard.minX) * scale,
+                                    y: Self.feltBoard.minY + (layout.minY - oldBoard.minY) * scale,
+                                    width: layout.width * scale, height: layout.height * scale)
+                }
+                destination = artworkRect(layout)
+            }
             result[item.path] = Self.constrainedPhotoRect(destination,
                 aspect: frameSize.width / frameSize.height, within: photoEditingBounds)
         }

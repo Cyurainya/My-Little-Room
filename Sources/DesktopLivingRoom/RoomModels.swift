@@ -13,6 +13,7 @@ struct DisplayItem: Codable {
     var kind: DisplayKind
     var style: Int
     var photoLayout: NSRect? = nil
+    var photoLayoutVersion: Int? = nil
 }
 
 struct PhotoEdit {
@@ -20,6 +21,7 @@ struct PhotoEdit {
     let startPoint: NSPoint
     let startRect: NSRect
     let originalLayout: NSRect?
+    let originalLayoutVersion: Int?
     let resizing: Bool
 }
 

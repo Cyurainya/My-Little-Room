@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ImageIO
 import UniformTypeIdentifiers
 import ApplicationServices
 
@@ -124,7 +125,7 @@ extension RoomCanvas {
         let destination = clockBounds
         let scale = artworkBounds.width / Self.artworkSize.width
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: typography.clockFont(size: 84 * scale),
+            .font: typography.clockFont(size: 35 * scale),
             .foregroundColor: RoomTypography.clockColor,
             .strokeColor: RoomTypography.clockColor,
             .strokeWidth: -2.2
@@ -132,10 +133,10 @@ extension RoomCanvas {
         let text = NSAttributedString(string: formatter.string(from: Date()), attributes: attributes)
         let size = text.size()
         NSGraphicsContext.saveGraphicsState()
-        // Follow the wall's rising horizontal edges while keeping its verticals upright.
+        // Align the clock with the horizontal frame above the felt board.
         let wallTransform = NSAffineTransform()
         wallTransform.transformStruct = NSAffineTransformStruct(
-            m11: 1, m12: -0.12, m21: 0, m22: 1,
+            m11: 1, m12: 0, m21: 0, m22: 1,
             tX: destination.midX, tY: destination.midY
         )
         wallTransform.concat()
@@ -145,28 +146,29 @@ extension RoomCanvas {
 
     func drawLighting() {
         NSColor(calibratedRed: 0.025, green: 0.035, blue: 0.075,
-                alpha: lampIsOn ? 0.16 : 0.55).setFill()
+                alpha: lampIsOn ? 0.08 : 0.55).setFill()
         bounds.fill()
         if lampIsOn {
             let warm = NSColor(calibratedRed: 1, green: 0.74, blue: 0.32, alpha: 1)
-            drawGlow(in: NSRect(x: 1510, y: 370, width: 890, height: 1050), color: warm, strength: 0.14)
-            drawGlow(in: NSRect(x: 1740, y: 710, width: 510, height: 410), color: warm, strength: 0.24)
+            NSColor(calibratedRed: 1, green: 0.82, blue: 0.58, alpha: 0.035).setFill()
+            bounds.fill()
+            drawGlow(in: NSRect(x: 1050, y: 285, width: 650, height: 720), color: warm, strength: 0.14)
+            drawGlow(in: NSRect(x: 1220, y: 550, width: 350, height: 310), color: warm, strength: 0.24)
             if let illuminatedLampImage {
-                let height = 270 * illuminatedLampImage.size.height / illuminatedLampImage.size.width
-                illuminatedLampImage.draw(in: artworkRect(NSRect(x: 1815, y: 575, width: 270, height: height)),
+                illuminatedLampImage.draw(in: lampBounds,
                                           from: .zero, operation: .sourceOver, fraction: 1,
                                           respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
             }
         }
         if fireplaceIsOn {
             let orange = NSColor(calibratedRed: 1, green: 0.43, blue: 0.12, alpha: 1)
-            drawGlow(in: NSRect(x: 2160, y: 650, width: 810, height: 800), color: orange, strength: 0.18)
-            drawGlow(in: NSRect(x: 2320, y: 930, width: 500, height: 360), color: orange, strength: 0.30)
+            drawGlow(in: NSRect(x: 1480, y: 510, width: 590, height: 600), color: orange, strength: 0.18)
+            drawGlow(in: NSRect(x: 1610, y: 730, width: 390, height: 270), color: orange, strength: 0.30)
             if let fireImage {
                 NSGraphicsContext.saveGraphicsState()
                 NSBezierPath(roundedRect: fireplaceBounds, xRadius: fireplaceBounds.width * 0.3,
                              yRadius: fireplaceBounds.height * 0.3).addClip()
-                fireImage.draw(in: artworkRect(NSRect(x: 2430, y: 850, width: 270, height: 330)),
+                fireImage.draw(in: artworkRect(NSRect(x: 1735, y: 700, width: 175, height: 215)),
                                from: .zero, operation: .sourceOver, fraction: 1,
                                respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
                 NSGraphicsContext.restoreGraphicsState()
@@ -223,12 +225,33 @@ extension RoomCanvas {
         return frameImages[abs(item.style % frameImages.count)]
     }
 
+    func desktopThumbnail(for url: URL) -> NSImage? {
+        guard isImage(url) else { return nil }
+        let metadata = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+        let key = "\(url.path)\u{0}\(metadata?.contentModificationDate?.timeIntervalSince1970 ?? 0)\u{0}\(metadata?.fileSize ?? 0)" as NSString
+        if let cached = desktopThumbnails.object(forKey: key) { return cached }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 128
+        ]
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let image = NSImage(cgImage: thumbnail, size: NSSize(width: thumbnail.width, height: thumbnail.height))
+        desktopThumbnails.setObject(image, forKey: key, cost: thumbnail.bytesPerRow * thumbnail.height)
+        return image
+    }
+
     func drawDesktopFile(_ url: URL, in destination: NSRect) {
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        let icon = desktopThumbnail(for: url) ?? NSWorkspace.shared.icon(forFile: url.path)
         let iconSize = min(destination.width * 0.68, 56)
-        icon.size = NSSize(width: iconSize, height: iconSize)
-        icon.draw(in: NSRect(x: destination.midX - iconSize / 2, y: destination.minY + 2,
-                             width: iconSize, height: iconSize))
+        let scale = iconSize / max(icon.size.width, icon.size.height)
+        let size = NSSize(width: icon.size.width * scale, height: icon.size.height * scale)
+        icon.draw(in: NSRect(x: destination.midX - size.width / 2,
+                             y: destination.minY + 2 + (iconSize - size.height) / 2,
+                             width: size.width, height: size.height), from: .zero,
+                  operation: .sourceOver, fraction: 1, respectFlipped: true,
+                  hints: [.interpolation: NSImageInterpolation.high])
         drawText(url.deletingPathExtension().lastPathComponent,
                  in: NSRect(x: destination.minX, y: destination.minY + iconSize + 6,
                             width: destination.width, height: 28),

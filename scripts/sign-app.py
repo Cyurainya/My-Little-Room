@@ -26,7 +26,10 @@ if not keychain.is_file() or not password_file.is_file():
 password = password_file.read_text().strip()
 unlock = subprocess.run(["security", "unlock-keychain", "-p", password, str(keychain)])
 if unlock.returncode:
-    sys.exit("固定签名钥匙串解锁失败，请检查本机签名配置。")
+    print("固定签名钥匙串解锁失败，改用临时本地签名。更新构建后，macOS 可能需要重新授权辅助功能。")
+    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", sys.argv[1]], check=True)
+    subprocess.run(["codesign", "--verify", "--strict", sys.argv[1]], check=True)
+    sys.exit(0)
 previous = shlex.split(subprocess.check_output(["security", "list-keychains", "-d", "user"], text=True))
 try:
     search_list = list(dict.fromkeys(previous + [str(keychain)]))

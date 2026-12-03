@@ -148,8 +148,14 @@ final class MusicClient {
 
     private static func control(for command: MusicCommand, in nodes: [Node]) -> Node? {
         let matching = nodes.filter { node in
-            node.enabled && (node.role == kAXMenuItemRole || node.role == kAXButtonRole) &&
-                node.labels.contains(where: { command.labels.contains($0) })
+            node.enabled && (node.role == kAXMenuItemRole || node.role == kAXButtonRole || node.role == "AXLink") &&
+                node.labels.contains { label in
+                    command.labels.contains { candidate in
+                        label.caseInsensitiveCompare(candidate) == .orderedSame ||
+                            label.localizedCaseInsensitiveContains(candidate) ||
+                            candidate.localizedCaseInsensitiveContains(label)
+                    }
+                }
         }
         return matching.first(where: \.inMenu) ?? matching.first(where: { node in
             guard let rect = node.rect else { return false }
@@ -158,6 +164,25 @@ final class MusicClient {
                 return rect.midY > frame.maxY - 125 && frame.contains(NSPoint(x: rect.midX, y: rect.midY))
             }
         })
+    }
+
+    private static func playbackStateControl(in nodes: [Node]) -> Node? {
+        let candidates = nodes.filter { node in
+            guard node.enabled, (node.role == kAXButtonRole || node.role == kAXMenuItemRole || node.role == "AXLink") else { return false }
+            return node.labels.contains { label in
+                let value = label.lowercased()
+                let isPause = (value.contains("暂停") && (!value.contains("播放") || value.contains("暂停播放"))) || value == "pause" || value == "pause playback"
+                let isPlay = (value.contains("播放") && (!value.contains("暂停") || value.contains("继续播放"))) || value == "play" || value == "playback"
+                return isPause || isPlay
+            }
+        }
+        return candidates.first { node in
+            guard let rect = node.rect else { return false }
+            return nodes.contains { window in
+                guard window.role == kAXWindowRole, let frame = window.rect else { return false }
+                return rect.midY > frame.maxY - 150 && frame.contains(NSPoint(x: rect.midX, y: rect.midY))
+            }
+        } ?? candidates.first(where: { !$0.inMenu }) ?? candidates.first
     }
 
     private static func readCurrentState() -> MusicSnapshot {
@@ -172,11 +197,27 @@ final class MusicClient {
         AXUIElementSetMessagingTimeout(app, 0.15)
         let nodes = collectNodes(from: app)
         let toggle = control(for: .toggle, in: nodes)
+        let stateControl = playbackStateControl(in: nodes) ?? toggle
         var result = MusicSnapshot(canControl: toggle != nil)
-        if toggle?.labels.contains(where: { ["暂停", "Pause"].contains($0) }) == true { result.isPlaying = true }
-        else if toggle?.labels.contains(where: { ["播放", "Play"].contains($0) }) == true { result.isPlaying = false }
+        let toggleLabels = stateControl?.labels.map { $0.lowercased() } ?? []
+        let pauseLabel = toggleLabels.contains { label in
+            (label.contains("暂停") && (!label.contains("播放") || label.contains("暂停播放"))) || label == "pause" || label == "pause playback"
+        }
+        let playLabel = toggleLabels.contains { label in
+            (label.contains("播放") && (!label.contains("暂停") || label.contains("继续播放"))) || label == "play" || label == "playback"
+        }
+        if pauseLabel { result.isPlaying = true }
+        else if playLabel { result.isPlaying = false }
 
         let textNodes = nodes.filter { !$0.inMenu && [kAXStaticTextRole, "AXLink"].contains($0.role) && !$0.text.isEmpty }
+        if result.isPlaying == nil {
+            let playbackText = textNodes.map { $0.text.lowercased() }
+            if playbackText.contains(where: { $0.contains("正在播放") || $0 == "playing" }) {
+                result.isPlaying = true
+            } else if playbackText.contains(where: { $0.contains("已暂停") || $0 == "paused" }) {
+                result.isPlaying = false
+            }
+        }
         result.title = textNodes.first { ["song-name", "track-title", "playing-title", "player-song-name"].contains($0.identifier) }?.text
         result.artist = textNodes.first { ["artist-name", "track-artist", "playing-artist", "player-artist-name"].contains($0.identifier) }?.text
 

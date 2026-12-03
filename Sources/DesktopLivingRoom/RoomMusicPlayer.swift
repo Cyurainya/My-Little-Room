@@ -44,7 +44,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
         currentPath = tracks.first?.path
     }
 
-    func add(_ urls: [URL], completion: @escaping () -> Void) {
+    func add(_ urls: [URL], completion: @escaping (String?) -> Void) {
         importQueue.async {
             var imported: [RoomTrack] = []
             var failed = 0
@@ -54,7 +54,11 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
             }
             DispatchQueue.main.async {
                 var proposed = self.tracks
-                for track in imported where !proposed.contains(where: { $0.path == track.path }) { proposed.append(track) }
+                var latestAddedPath: String?
+                for track in imported where !proposed.contains(where: { $0.path == track.path }) {
+                    proposed.append(track)
+                    latestAddedPath = track.path
+                }
                 do {
                     try FileManager.default.createDirectory(at: self.manifest.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try JSONEncoder().encode(proposed).write(to: self.manifest, options: .atomic)
@@ -63,9 +67,12 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
                     self.message = failed == 0 ? nil : "\(failed) 个文件无法解码，请使用 MP3、M4A 或 WAV。"
                 } catch {
                     self.message = "歌单保存失败：\(error.localizedDescription)"
+                    self.onChange?()
+                    completion(nil)
+                    return
                 }
                 self.onChange?()
-                completion()
+                completion(latestAddedPath)
             }
         }
     }

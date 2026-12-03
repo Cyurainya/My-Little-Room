@@ -19,7 +19,7 @@ mkdir -p "$MACOS_DIR" "$RESOURCE_DIR" "$PROJECT_ROOT/.build/module-cache"
 if [[ -d "$RESOURCE_DIR/Assets" ]]; then
   rm -rf "$RESOURCE_DIR/Assets"
 fi
-ditto "$PROJECT_ROOT/Assets" "$RESOURCE_DIR/Assets"
+rsync -a --exclude='.DS_Store' "$PROJECT_ROOT/Assets/" "$RESOURCE_DIR/Assets/"
 cp "$PROJECT_ROOT/Assets/Icon/AppIcon.icns" "$RESOURCE_DIR/AppIcon.icns"
 # Remove the generated nested copy left by earlier builds.
 if [[ -d "$RESOURCE_DIR/Assets/Assets" ]]; then

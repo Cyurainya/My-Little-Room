@@ -10,6 +10,7 @@ final class MusicCard: NSVisualEffectView {
     private var generation = UUID()
     private var reading = false
     private var active = false
+    private var netEaseNeedsPermission = false
     private let ink = NSColor(calibratedRed: 1, green: 0.96, blue: 0.85, alpha: 1)
     private let mutedInk = NSColor(calibratedRed: 0.86, green: 0.82, blue: 0.70, alpha: 1)
     private let green = NSColor(calibratedRed: 0.22, green: 0.38, blue: 0.29, alpha: 1)
@@ -219,7 +220,6 @@ final class MusicCard: NSVisualEffectView {
         permissionActions.isHidden = true
         if isLocal { updateLocalState(reloadList: true) }
         else {
-            player.pause()
             apply(MusicSnapshot(message: "正在读取网易云播放状态…"))
             refresh()
         }
@@ -244,14 +244,15 @@ final class MusicCard: NSVisualEffectView {
     }
 
     private func apply(_ snapshot: MusicSnapshot) {
+        netEaseNeedsPermission = snapshot.needsPermission
         titleLabel.stringValue = snapshot.title ?? "网易云音乐"
         artistLabel.stringValue = ""
         let playback = snapshot.isPlaying.map { $0 ? "正在播放" : "已暂停" } ?? "播放状态未知"
         statusLabel.stringValue = [playback, snapshot.message].compactMap { $0 }.joined(separator: "\n")
         permissionActions.isHidden = !snapshot.needsPermission
-        previousButton.isEnabled = snapshot.canControl
-        toggleButton.isEnabled = snapshot.canControl
-        nextButton.isEnabled = snapshot.canControl
+        previousButton.isEnabled = snapshot.canControl || snapshot.needsPermission
+        toggleButton.isEnabled = snapshot.canControl || snapshot.needsPermission
+        nextButton.isEnabled = snapshot.canControl || snapshot.needsPermission
         toggleButton.image = NSImage(systemSymbolName: snapshot.isPlaying == true ? "pause.fill" : "play.fill", accessibilityDescription: "播放或暂停")
         onHeightChange?(snapshot.needsPermission ? 430 : 360)
     }
@@ -292,6 +293,10 @@ final class MusicCard: NSVisualEffectView {
     }
 
     private func command(_ command: MusicCommand) {
+        if netEaseNeedsPermission {
+            MusicClient.requestPermission()
+            return
+        }
         generation = UUID()
         reading = true
         let request = generation
@@ -352,7 +357,16 @@ final class MusicCard: NSVisualEffectView {
         panel.prompt = "添加到房间歌单"
         guard panel.runModal() == .OK else { return }
         addButton.isEnabled = false
-        player.add(panel.urls) { [weak self] in self?.addButton.isEnabled = true }
+        player.add(panel.urls) { [weak self] latestAddedPath in
+            guard let self else { return }
+            self.addButton.isEnabled = true
+            guard let latestAddedPath, self.active, self.isLocal else { return }
+            self.generation = UUID()
+            self.reading = false
+            self.player.play(path: latestAddedPath)
+            self.client.perform(.pause) { _ in }
+            self.updateLocalState(reloadList: true)
+        }
     }
     @objc private func openMusic() {
         MusicClient.openApplication { [weak self] error in

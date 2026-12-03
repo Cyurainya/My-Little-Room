@@ -91,6 +91,7 @@ extension RoomCanvas {
         }
         saveState()
         needsDisplay = true
+        soundPlayer.play(kind == .shelf ? .shelfPlaced : .photoPlaced)
         if kind == .shelf, items.filter({ $0.kind == .shelf }).count >= shelfCapacity {
             showMessage("书架已放满，已添加 \(accepted) 项，其余文件留在桌面")
         } else {
@@ -198,6 +199,8 @@ extension RoomCanvas {
 
     func move(_ sources: [URL], into folder: URL) -> Bool {
         var allSucceeded = true
+        var removedShelfItem = false
+        var removedPhotoItem = false
         for source in sources {
             let destination = folder.appendingPathComponent(source.lastPathComponent)
             guard !FileManager.default.fileExists(atPath: destination.path) else {
@@ -207,6 +210,10 @@ extension RoomCanvas {
             }
             do {
                 try FileManager.default.moveItem(at: source, to: destination)
+                if let item = items.first(where: { $0.path == source.path }) {
+                    removedShelfItem = removedShelfItem || item.kind == .shelf
+                    removedPhotoItem = removedPhotoItem || item.kind == .photo
+                }
                 items.removeAll { $0.path == source.path }
             } catch {
                 allSucceeded = false
@@ -215,6 +222,8 @@ extension RoomCanvas {
         }
         saveState()
         refreshDesktopFiles()
+        if removedShelfItem { soundPlayer.play(.shelfRemoved) }
+        if removedPhotoItem { soundPlayer.play(.photoRemoved) }
         if allSucceeded { showMessage("已移动到 \(folder.lastPathComponent)") }
         return allSucceeded
     }}
