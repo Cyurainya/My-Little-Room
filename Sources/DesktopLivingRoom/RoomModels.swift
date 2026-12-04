@@ -31,6 +31,33 @@ struct PictureFrame {
     let opening: NSRect
 }
 
+enum RoomProp {
+    case teaBag, kettle, matches
+}
+
+struct RoomPropDrag {
+    let prop: RoomProp
+    let startPoint: NSPoint
+    let grabOffset: NSSize
+    var point: NSPoint
+    var moved = false
+}
+
+enum TeaStage {
+    case empty, bagAdded, pouring, brewing, ready
+}
+
+struct WindowDrawingStroke {
+    var segments: [[NSPoint]]
+    var finishedAt: TimeInterval?
+
+    func opacity(at now: TimeInterval) -> CGFloat {
+        guard let finishedAt else { return 1 }
+        let progress = min(max((now - finishedAt - 5) / 12, 0), 1)
+        return CGFloat(1 - progress * progress * (3 - 2 * progress))
+    }
+}
+
 final class DragPayload: NSObject, NSPasteboardWriting {
     let url: URL
     let presentationPath: String?

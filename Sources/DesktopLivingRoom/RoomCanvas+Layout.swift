@@ -107,6 +107,18 @@ extension RoomCanvas {
     var lampBounds: NSRect { artworkRect(NSRect(x: 1280, y: 450, width: 190, height: 300)) }
     var fireplaceBounds: NSRect { artworkRect(NSRect(x: 1645, y: 625, width: 310, height: 290)) }
     var recordBounds: NSRect { artworkRect(NSRect(x: 85, y: 570, width: 280, height: 215)) }
+    var trashBounds: NSRect {
+        Self.bottomAlignedRect(imageSize: trashImage?.size ?? NSSize(width: 300, height: 433),
+                               in: artworkRect(NSRect(x: 1360, y: 895, width: 140, height: 200)))
+    }
+    var trashDropBounds: NSRect { trashBounds.insetBy(dx: -10, dy: -10) }
+    var teaCupBounds: NSRect { artworkRect(NSRect(x: 950, y: 875, width: 120, height: 90)) }
+    var kettleBounds: NSRect { artworkRect(NSRect(x: 1150, y: 854, width: 100, height: 120)) }
+    var teaBagBounds: NSRect { artworkRect(NSRect(x: 994, y: 950, width: 34, height: 40)) }
+    var matchesBounds: NSRect { artworkRect(NSRect(x: 1500, y: 700, width: 64, height: 55)) }
+    var snowWindowBounds: NSRect { artworkRect(NSRect(x: 700, y: 65, width: 530, height: 495)) }
+    var teaEffectsBounds: NSRect { artworkRect(NSRect(x: 890, y: 710, width: 410, height: 300)) }
+    var catBounds: NSRect { artworkRect(NSRect(x: 700, y: 685, width: 240, height: 160)) }
 
     func itemBounds() -> [String: NSRect] {
         var result: [String: NSRect] = [:]
@@ -134,8 +146,12 @@ extension RoomCanvas {
                 }
                 destination = artworkRect(layout)
             }
-            result[item.path] = Self.constrainedPhotoRect(destination,
-                aspect: frameSize.width / frameSize.height, within: photoEditingBounds)
+            if photoEdit?.path == item.path, let photoDragPreviewRect {
+                result[item.path] = photoDragPreviewRect
+            } else {
+                result[item.path] = Self.constrainedPhotoRect(destination,
+                    aspect: frameSize.width / frameSize.height, within: photoEditingBounds)
+            }
         }
         let unpresented = desktopFiles.filter { path in !items.contains(where: { $0.path == path.path }) }
         let cellWidth = max(72, min(96, bounds.width * 0.06))

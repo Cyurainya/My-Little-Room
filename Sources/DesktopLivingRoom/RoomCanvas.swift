@@ -15,9 +15,34 @@ final class RoomCanvas: NSView, NSDraggingSource {
     var storageBox: NSImage?
     var fireImage: NSImage?
     var illuminatedLampImage: NSImage?
+    var trashImage: NSImage?
+    var trashIsHovered = false
+    var trashScale: CGFloat = 1
+    var kettleImage: NSImage?
+    var teaBagImage: NSImage?
+    var teaTagImage: NSImage?
+    var matchesImage: NSImage?
+    var windowForegroundImage: NSImage?
+    var windowForegroundBitmap: NSBitmapImageRep?
+    var windowDrawings: [WindowDrawingStroke] = []
+    var windowDrawingActive = false
+    var windowDrawingNeedsNewSegment = false
+    var catBodyImage: NSImage?
+    var catTailImage: NSImage?
+    var catClickedAt = -TimeInterval.infinity
+    var catClickStart: NSPoint?
+    var propDrag: RoomPropDrag?
+    var teaStage = TeaStage.empty
+    var teaStageStartedAt: TimeInterval = 0
+    var teaHeatStartedAt: TimeInterval = 0
+    var roomEffectsTimer: Timer?
     var typography = RoomTypography()
     let soundPlayer = RoomSoundPlayer()
     let localMusic = RoomMusicPlayer()
+    let recordAnimation = RecordPlayerAnimation()
+    let recordMusicClient = MusicClient()
+    var netEaseIsPlaying = false
+    var readingRecordPlayback = false
     var musicCard: MusicCard?
     var musicOutsideMonitor: Any?
     var recordClickStart: NSPoint?
@@ -32,11 +57,12 @@ final class RoomCanvas: NSView, NSDraggingSource {
     private var shelfTrackingArea: NSTrackingArea?
     var activeDragPaths: [String] = []
     var photoEdit: PhotoEdit?
+    var photoDragPreviewRect: NSRect?
     var photoEditCancelled = false
     var clockTimer: Timer?
     var desktopTimer: Timer?
     var lampIsOn = true
-    var fireplaceIsOn = true
+    var fireplaceIsOn = false
     var message = ""
     var messageUntil = Date.distantPast
     var desktopReadError: String?
@@ -83,28 +109,50 @@ final class RoomCanvas: NSView, NSDraggingSource {
         super.init(frame: frameRect)
         desktopThumbnails.totalCostLimit = 8 * 1024 * 1024
         loadArtwork()
+        recordAnimation.onFrameChange = { [weak self] in
+            guard let self else { return }
+            self.setNeedsDisplay(self.recordBounds)
+        }
+        localMusic.onPlaybackChange = { [weak self] in
+            guard let self else { return }
+            if self.localMusic.isPlaying { self.netEaseIsPlaying = false }
+            self.updateRecordPlayback()
+        }
         loadState()
         refreshDesktopFiles()
         lampIsOn = UserDefaults.standard.object(forKey: lampStateKey) as? Bool ?? true
-        fireplaceIsOn = UserDefaults.standard.object(forKey: fireplaceStateKey) as? Bool ?? true
         registerForDraggedTypes([.fileURL])
         let clockTimer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             self?.needsDisplay = true
         }
         let desktopTimer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
             self?.refreshDesktopFiles()
+            self?.refreshRecordPlayback()
+            self?.updateRoomEffects()
         }
         self.clockTimer = clockTimer
         self.desktopTimer = desktopTimer
         RunLoop.main.add(clockTimer, forMode: .common)
         RunLoop.main.add(desktopTimer, forMode: .common)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(roomMotionPreferenceChanged),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil
+        )
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateRecordPlayback()
+        updateRoomEffects()
+    }
+
     deinit {
         clockTimer?.invalidate()
         desktopTimer?.invalidate()
+        roomEffectsTimer?.invalidate()
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         if let musicOutsideMonitor { NSEvent.removeMonitor(musicOutsideMonitor) }
     }
 
@@ -133,7 +181,10 @@ final class RoomCanvas: NSView, NSDraggingSource {
     }
 
     override func mouseDown(with event: NSEvent) {
+        finishWindowDrawing()
         photoEdit = nil
+        photoDragPreviewRect = nil
+        setTrashHover(false)
         photoEditCancelled = false
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKey()
@@ -149,6 +200,14 @@ final class RoomCanvas: NSView, NSDraggingSource {
             return
         }
         let clickedPath = path(at: point)
+        if clickedPath == nil,
+           event.modifierFlags.intersection([.command, .shift, .option]).isEmpty,
+           beginWindowDrawing(at: point) { return }
+        if clickedPath == nil, catBounds.contains(point) {
+            catClickStart = point
+            return
+        }
+        if clickedPath == nil, beginPropDrag(at: point) { return }
         if clickedPath == nil, recordBounds.contains(point) {
             recordClickStart = point
             recordWasDragged = false
@@ -164,10 +223,14 @@ final class RoomCanvas: NSView, NSDraggingSource {
         }
         if clickedPath == nil, fireplaceBounds.contains(point) {
             photoEditCancelled = true
-            fireplaceIsOn.toggle()
-            soundPlayer.play(fireplaceIsOn ? .fireOn : .fireOff)
-            UserDefaults.standard.set(fireplaceIsOn, forKey: fireplaceStateKey)
-            showMessage("壁炉已\(fireplaceIsOn ? "点燃" : "关闭")")
+            if fireplaceIsOn {
+                fireplaceIsOn = false
+                soundPlayer.play(.fireOff)
+                UserDefaults.standard.set(false, forKey: fireplaceStateKey)
+                showMessage("壁炉已熄灭")
+            } else {
+                showMessage("把闹钟旁的火柴拖到炉膛，松手点燃壁炉")
+            }
             return
         }
         selectionBeforeDrag = event.modifierFlags.intersection([.command, .shift]).isEmpty ? [] : selectedPaths
@@ -205,6 +268,22 @@ final class RoomCanvas: NSView, NSDraggingSource {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if windowDrawingActive {
+            appendWindowDrawing(at: convert(event.locationInWindow, from: nil))
+            return
+        }
+        if let start = catClickStart {
+            let point = convert(event.locationInWindow, from: nil)
+            if hypot(point.x - start.x, point.y - start.y) > 5 { catClickStart = nil }
+            return
+        }
+        if var drag = propDrag {
+            drag.point = convert(event.locationInWindow, from: nil)
+            drag.moved = drag.moved || hypot(drag.point.x - drag.startPoint.x, drag.point.y - drag.startPoint.y) > 5
+            propDrag = drag
+            needsDisplay = true
+            return
+        }
         if let start = recordClickStart {
             let point = convert(event.locationInWindow, from: nil)
             if hypot(point.x - start.x, point.y - start.y) > 5 { recordWasDragged = true }
@@ -217,6 +296,16 @@ final class RoomCanvas: NSView, NSDraggingSource {
             return
         }
         if let edit = photoEdit {
+            if !edit.resizing, !photoEditingBounds.contains(point) {
+                photoDragPreviewRect = edit.startRect.offsetBy(
+                    dx: point.x - edit.startPoint.x, dy: point.y - edit.startPoint.y
+                )
+                setTrashHover(trashDropBounds.contains(point))
+                needsDisplay = true
+                return
+            }
+            photoDragPreviewRect = nil
+            setTrashHover(false)
             updatePhotoEdit(edit, at: convert(event.locationInWindow, from: nil))
             return
         }
@@ -263,6 +352,30 @@ final class RoomCanvas: NSView, NSDraggingSource {
     }
 
     override func mouseUp(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        if windowDrawingActive {
+            appendWindowDrawing(at: point)
+            finishWindowDrawing()
+            return
+        }
+        if catClickStart != nil {
+            catClickStart = nil
+            if catBounds.contains(point) {
+                catClickedAt = ProcessInfo.processInfo.systemUptime
+                soundPlayer.play(.catMeow)
+                needsDisplay = true
+            }
+            return
+        }
+        if let drag = propDrag {
+            propDrag = nil
+            finishPropDrag(drag, at: point)
+            needsDisplay = true
+            return
+        }
+        let wasOutsidePhotoWall = photoDragPreviewRect != nil
+        photoDragPreviewRect = nil
+        setTrashHover(false)
         selectionStart = nil
         selectionRect = nil
         fileDragStart = nil
@@ -276,13 +389,22 @@ final class RoomCanvas: NSView, NSDraggingSource {
         photoEditCancelled = false
         guard let edit = photoEdit else { return }
         photoEdit = nil
+        if !edit.resizing, trashDropBounds.contains(point) {
+            restorePhotoLayout(edit)
+            _ = trash([URL(fileURLWithPath: edit.path)])
+            return
+        }
+        if wasOutsidePhotoWall {
+            restorePhotoLayout(edit)
+            return
+        }
         if items.first(where: { $0.path == edit.path })?.photoLayout != edit.originalLayout {
             saveState()
         }
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53, photoEdit != nil || musicCard != nil || selectionStart != nil {
+        if event.keyCode == 53, windowDrawingActive || photoEdit != nil || propDrag != nil || musicCard != nil || selectionStart != nil {
             cancelOperation(nil)
         } else {
             super.keyDown(with: event)
@@ -290,6 +412,19 @@ final class RoomCanvas: NSView, NSDraggingSource {
     }
 
     override func cancelOperation(_ sender: Any?) {
+        if windowDrawingActive {
+            finishWindowDrawing()
+            photoEditCancelled = true
+            return
+        }
+        catClickStart = nil
+        if propDrag != nil {
+            propDrag = nil
+            needsDisplay = true
+            return
+        }
+        photoDragPreviewRect = nil
+        setTrashHover(false)
         if selectionStart != nil {
             selectedPaths = selectionBeforeDrag
             selectedPath = selectedPaths.sorted().first
@@ -344,14 +479,22 @@ final class RoomCanvas: NSView, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
         activeDragPaths.removeAll()
+        setTrashHover(false)
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        sender.draggingPasteboard.availableType(from: [.fileURL]) == nil ? [] : .copy
+        draggingUpdated(sender)
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
         let point = convert(sender.draggingLocation, from: nil)
+        let hasFiles = sender.draggingPasteboard.canReadObject(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]
+        )
+        let overTrash = hasFiles && trashDropBounds.contains(point) && sender.draggingSourceOperationMask.contains(.move)
+        setTrashHover(overTrash)
+        guard hasFiles else { return [] }
+        if trashDropBounds.contains(point) { return overTrash ? .move : [] }
         if folderTarget(at: point) != nil { return .move }
         if shelfBounds.contains(point) { return .copy }
         if photoBounds.contains(point), items.filter({ $0.kind == .photo }).count < 6 { return .copy }
@@ -363,13 +506,23 @@ final class RoomCanvas: NSView, NSDraggingSource {
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { true }
 
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        setTrashHover(false)
+    }
+
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        defer { setTrashHover(false) }
         let point = convert(sender.draggingLocation, from: nil)
         guard let fileURLs = sender.draggingPasteboard.readObjects(
             forClasses: [NSURL.self],
             options: [.urlReadingFileURLsOnly: true]
         ) as? [NSURL] else { return false }
         let urls = fileURLs.map { $0 as URL }
+
+        if trashDropBounds.contains(point) {
+            guard sender.draggingSourceOperationMask.contains(.move) else { return false }
+            return trash(urls)
+        }
 
         if let folder = folderTarget(at: point) {
             return move(urls, into: folder)

@@ -13,6 +13,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var currentPath: String?
     private(set) var message: String?
     var onChange: (() -> Void)?
+    var onPlaybackChange: (() -> Void)?
     private var audio: AVAudioPlayer?
     private let manifest: URL
     private let importQueue = DispatchQueue(label: "local.desktoplivingroom.music-library", qos: .userInitiated)
@@ -95,6 +96,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
             } else {
                 let next = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
                 next.delegate = self
+                next.volume = 0.38
                 next.prepareToPlay()
                 guard next.play() else { throw CocoaError(.fileReadUnknown) }
                 audio?.stop()
@@ -102,6 +104,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
                 currentPath = path
             }
             message = nil
+            onPlaybackChange?()
             onChange?()
             return true
         } catch {
@@ -114,6 +117,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
 
     func pause() {
         audio?.pause()
+        onPlaybackChange?()
         onChange?()
     }
 
@@ -137,6 +141,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
         } else {
             audio?.currentTime = 0
             if !flag { message = "音乐解码中断，请重新选择曲目。" }
+            onPlaybackChange?()
             onChange?()
         }
     }
@@ -145,6 +150,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
         guard player === audio else { return }
         audio?.stop()
         message = "音乐解码失败，请选择其他文件。"
+        onPlaybackChange?()
         onChange?()
     }
 }

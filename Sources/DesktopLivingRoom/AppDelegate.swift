@@ -62,7 +62,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func hideRoom() {
         room?.closeMusicCard()
         window?.orderOut(nil)
+        room?.updateRecordPlayback()
+        room?.updateRoomEffects()
     }
-    @objc func showRoom() { window?.orderFrontRegardless() }
+    @objc func showRoom() {
+        window?.orderFrontRegardless()
+        room?.refreshRecordPlayback()
+        room?.updateRoomEffects()
+    }
     @objc func quit() { NSApp.terminate(nil) }
 }

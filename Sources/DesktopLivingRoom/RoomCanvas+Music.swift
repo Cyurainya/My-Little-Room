@@ -4,6 +4,24 @@ import UniformTypeIdentifiers
 import ApplicationServices
 
 extension RoomCanvas {
+    func updateRecordPlayback() {
+        recordAnimation.update(playing: localMusic.isPlaying || netEaseIsPlaying,
+                               visible: window?.isVisible == true && !NSApp.isHidden)
+    }
+
+    func refreshRecordPlayback() {
+        updateRecordPlayback()
+        guard window?.isVisible == true, !NSApp.isHidden,
+              !localMusic.isPlaying, !readingRecordPlayback else { return }
+        readingRecordPlayback = true
+        recordMusicClient.read { [weak self] snapshot in
+            guard let self else { return }
+            self.readingRecordPlayback = false
+            self.netEaseIsPlaying = !self.localMusic.isPlaying && snapshot.isPlaying == true
+            self.updateRecordPlayback()
+        }
+    }
+
     func toggleMusicCard() {
         if musicCard != nil {
             closeMusicCard()

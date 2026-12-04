@@ -17,6 +17,16 @@ extension RoomCanvas {
         roomImage = NSImage(contentsOf: root.appendingPathComponent("Room/living-room.png"))
         fireImage = NSImage(contentsOf: root.appendingPathComponent("Effects/fire.png"))
         illuminatedLampImage = NSImage(contentsOf: root.appendingPathComponent("Effects/lamp-on.png"))
+        trashImage = NSImage(contentsOf: root.appendingPathComponent("Effects/trash-bin.png"))
+        kettleImage = NSImage(contentsOf: root.appendingPathComponent("Effects/tea-kettle.png"))
+        teaBagImage = NSImage(contentsOf: root.appendingPathComponent("Effects/tea-bag.png"))
+        teaTagImage = NSImage(contentsOf: root.appendingPathComponent("Effects/tea-tag.png"))
+        matchesImage = NSImage(contentsOf: root.appendingPathComponent("Effects/matches.png"))
+        windowForegroundImage = NSImage(contentsOf: root.appendingPathComponent("Effects/window-foreground.png"))
+        windowForegroundBitmap = windowForegroundImage?.representations.compactMap { $0 as? NSBitmapImageRep }.first
+        catBodyImage = NSImage(contentsOf: root.appendingPathComponent("Effects/cat-body.png"))
+        catTailImage = NSImage(contentsOf: root.appendingPathComponent("Effects/cat-tail.png"))
+        recordAnimation.load(from: root.appendingPathComponent("Effects/record-playing.png"))
         typography.loadClockFont(from: root.appendingPathComponent("Fonts/room-clock.ttf"))
         soundPlayer.load(from: root.appendingPathComponent("Sounds", isDirectory: true))
         bookImages = (1...8).compactMap { index in
@@ -71,6 +81,12 @@ extension RoomCanvas {
             roomImage.draw(in: artworkBounds, from: .zero, operation: .sourceOver, fraction: 1,
                            respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
         }
+        drawSnow()
+        recordAnimation.draw(in: artworkRect(NSRect(x: 136, y: 698, width: 151, height: 40)))
+        drawTrash()
+        drawTea()
+        drawRoomProp(.matches, image: matchesImage, in: matchesBounds)
+        drawCat()
         drawClock()
         let boundsByPath = itemBounds()
         let drawingItems = items.filter { $0.path != selectedPath && $0.path != hoveredShelfPath }
@@ -146,14 +162,14 @@ extension RoomCanvas {
 
     func drawLighting() {
         NSColor(calibratedRed: 0.025, green: 0.035, blue: 0.075,
-                alpha: lampIsOn ? 0.08 : 0.55).setFill()
+                alpha: lampIsOn ? 0.02 : 0.55).setFill()
         bounds.fill()
         if lampIsOn {
             let warm = NSColor(calibratedRed: 1, green: 0.74, blue: 0.32, alpha: 1)
-            NSColor(calibratedRed: 1, green: 0.82, blue: 0.58, alpha: 0.035).setFill()
+            NSColor(calibratedRed: 1, green: 0.88, blue: 0.70, alpha: 0.13).setFill()
             bounds.fill()
-            drawGlow(in: NSRect(x: 1050, y: 285, width: 650, height: 720), color: warm, strength: 0.14)
-            drawGlow(in: NSRect(x: 1220, y: 550, width: 350, height: 310), color: warm, strength: 0.24)
+            drawGlow(in: NSRect(x: 1050, y: 285, width: 650, height: 720), color: warm, strength: 0.20)
+            drawGlow(in: NSRect(x: 1220, y: 550, width: 350, height: 310), color: warm, strength: 0.32)
             if let illuminatedLampImage {
                 illuminatedLampImage.draw(in: lampBounds,
                                           from: .zero, operation: .sourceOver, fraction: 1,
@@ -162,15 +178,15 @@ extension RoomCanvas {
         }
         if fireplaceIsOn {
             let orange = NSColor(calibratedRed: 1, green: 0.43, blue: 0.12, alpha: 1)
-            drawGlow(in: NSRect(x: 1480, y: 510, width: 590, height: 600), color: orange, strength: 0.18)
-            drawGlow(in: NSRect(x: 1610, y: 730, width: 390, height: 270), color: orange, strength: 0.30)
+            let flicker: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 :
+                1 + CGFloat(sin(ProcessInfo.processInfo.systemUptime * 7)) * 0.08
+            drawGlow(in: NSRect(x: 1480, y: 510, width: 590, height: 600), color: orange, strength: 0.18 * flicker)
+            drawGlow(in: NSRect(x: 1610, y: 730, width: 390, height: 270), color: orange, strength: 0.30 * flicker)
             if let fireImage {
                 NSGraphicsContext.saveGraphicsState()
                 NSBezierPath(roundedRect: fireplaceBounds, xRadius: fireplaceBounds.width * 0.3,
                              yRadius: fireplaceBounds.height * 0.3).addClip()
-                fireImage.draw(in: artworkRect(NSRect(x: 1735, y: 700, width: 175, height: 215)),
-                               from: .zero, operation: .sourceOver, fraction: 1,
-                               respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
+                drawFire(fireImage)
                 NSGraphicsContext.restoreGraphicsState()
             }
         }

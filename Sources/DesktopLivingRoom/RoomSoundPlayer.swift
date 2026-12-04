@@ -11,6 +11,12 @@ final class RoomSoundPlayer {
         case shelfRemoved = "shelf-removed"
         case photoPlaced = "photo-placed"
         case photoRemoved = "photo-removed"
+        case trashDrop = "trash-drop"
+        case teaBag = "tea-bag"
+        case teaPour = "tea-pour"
+        case teaReady = "tea-ready"
+        case matchStrike = "match-strike"
+        case catMeow = "cat-meow"
     }
 
     private var sounds: [Effect: AVAudioPlayer] = [:]
@@ -21,7 +27,7 @@ final class RoomSoundPlayer {
                 effect == .photoPlaced || effect == .photoRemoved ? "aiff" : "wav"
             let url = directory.appendingPathComponent(effect.rawValue).appendingPathExtension(extensionName)
             guard let sound = try? AVAudioPlayer(contentsOf: url) else { continue }
-            sound.volume = 0.65
+            sound.volume = 0.92
             sound.prepareToPlay()
             sounds[effect] = sound
         }
@@ -34,6 +40,10 @@ final class RoomSoundPlayer {
         case .fireOn, .fireOff: related = [.fireOn, .fireOff]
         case .shelfPlaced, .shelfRemoved: related = [.shelfPlaced, .shelfRemoved]
         case .photoPlaced, .photoRemoved: related = [.photoPlaced, .photoRemoved]
+        case .trashDrop: related = [.trashDrop]
+        case .teaBag, .teaPour, .teaReady: related = [.teaBag, .teaPour, .teaReady]
+        case .matchStrike: related = [.matchStrike]
+        case .catMeow: related = [.catMeow]
         }
         for previous in related { sounds[previous]?.stop() }
         guard let sound = sounds[effect] else { return }
