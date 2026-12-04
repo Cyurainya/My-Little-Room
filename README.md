@@ -1,10 +1,9 @@
 # Little Living
 
-把 Mac 桌面布置成一间圣诞客厅。文件可以显示在书架上，照片可以放进照片墙，唱片机可以播放房间歌单或控制网易云音乐。
+把 Mac 桌面布置成一间圣诞客厅。文件可以显示在书架上，照片可以放进照片墙，唱片机可以播放房间歌单或控制网易云音乐。（PS：目前只有MAC版本）
 
-这是一个仍在开发中的 macOS 原型。当前构建面向 Apple Silicon，最低系统版本为 macOS 13。项目使用 Swift、AppKit 和 AVFoundation，不需要完整 Xcode 工程，也不需要 npm、Homebrew 或 AI API Key。源码构建需要 Apple Command Line Tools 与 Swift 6.2 或更新版本。
 
-## 快速开始
+## 使用方式
 
 先克隆仓库并进入项目目录：
 
@@ -62,36 +61,8 @@ zsh ./build-and-run.command
 - 网易云客户端没有提供的曲名和歌手信息会显示为无法读取，不会用旧曲目填充。
 - 关闭卡片会停止读取和刷新状态。已经播放的本地音乐会继续播放。
 
-## 分享给别人
 
-当前仓库提供可构建的源码，不提供已签名、公证和自动更新的正式安装包。开发者可以自行运行构建脚本。使用已构建的 `.app` 分享给其他人时，请同时告诉对方这是尚未公证的本地开发版本，并让对方从可信来源获取文件。
 
-当前构建使用 ad-hoc 或本机开发签名，不能保证另一台 Mac 接受该签名，也不能保证跨设备维持辅助功能授权。若要发布给普通用户长期安装，需要配置 Apple Developer ID 签名、公证和适当的安装包流程。不要分享 `~/Library/Application Support/DesktopLivingRoom/Signing`，其中包含本机签名私钥。
 
-## 数据和素材
 
-房间展示记录与音乐歌单保存在：
 
-```text
-~/Library/Application Support/DesktopLivingRoom/
-```
-
-该目录不应上传到公共仓库。原始桌面文件仍留在用户自己的桌面或原位置。卸载应用不会自动删除这些原件或应用数据。
-
-- `Sources/DesktopLivingRoom/` 保存 Swift 与 AppKit 源码。
-- `Assets/Room/` 保存客厅底图。
-- `Assets/Books/`、`Assets/Frames/`、`Assets/Storage/` 保存书籍、相框和收纳盒素材。
-- `Assets/Effects/`、`Assets/Sounds/` 保存灯光、火焰和开关音效。
-- `Assets/Music/` 保存随项目提供的 8 首音乐。用户可继续从音乐卡片导入自己的本地音乐，个人导入歌单只保存在本机。
-- `Assets/Fonts/` 保存时钟使用的字体。
-- 时钟字体来源为猫啃网提供的雨墨黑体字体包，附带授权说明见 `Assets/Fonts/LICENSE.txt`。
-- `Assets/Icon/` 保存应用图标。
-
-构建结果位于 `build/`，构建缓存位于 `.build/`，这些目录已排除在 Git 版本控制之外。
-
-## 已知范围
-
-- 目前面向 Apple Silicon Mac，最低系统版本为 macOS 13。尚未验证 Intel Mac、多个显示器、不同 Spaces、睡眠唤醒和所有文件类型。
-- 网易云音乐的控制能力取决于已安装客户端版本和 macOS 辅助功能权限。当前客户端可能不开放曲名和歌手元数据。
-- 当前项目没有 Developer ID 发布签名、公证、自动更新和正式安装包。
-- 房间作为桌面交互层运行，不替换 Finder，也不备份桌面文件。

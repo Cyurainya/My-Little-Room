@@ -96,7 +96,7 @@ final class RoomMusicPlayer: NSObject, AVAudioPlayerDelegate {
             } else {
                 let next = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
                 next.delegate = self
-                next.volume = 0.38
+                next.volume = 0.15
                 next.prepareToPlay()
                 guard next.play() else { throw CocoaError(.fileReadUnknown) }
                 audio?.stop()
