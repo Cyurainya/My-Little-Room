@@ -2,7 +2,7 @@
 
 把 Mac 桌面布置成一间圣诞客厅。文件可以显示在书架上，照片可以放进照片墙，唱片机可以播放房间歌单或控制网易云音乐。（PS：目前只有MAC版本）
 
-![Little Living 客厅预览](Assets/Room/living-room.png)
+![Little Living 客厅预览](Assets/Room/full-room.png)
 
 
 ## 使用方式
