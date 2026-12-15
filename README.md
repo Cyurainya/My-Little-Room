@@ -5,7 +5,15 @@
 ![Little Living 客厅预览](Assets/Room/full-room.png)
 
 
-## 使用方式
+## 下载与安装
+
+[下载 Little Living（macOS Apple Silicon）](https://github.com/Cyurainya/My-Little-Room/raw/refs/heads/main/downloads/Little-Living-macOS-Apple-Silicon.zip)
+
+适用于 macOS 13 及以上版本的 Apple Silicon Mac。下载后解压 ZIP，将 `Little Living.app` 拖入“应用程序”文件夹并打开。
+
+应用使用本地签名，尚未经过 Apple 公证。首次打开时，如果 macOS 阻止运行，请在“系统设置 → 隐私与安全性”中找到 Little Living，点击“仍要打开”，然后按提示确认。
+
+## 从源码构建
 
 先克隆仓库并进入项目目录：
 
