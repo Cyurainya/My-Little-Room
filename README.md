@@ -5,15 +5,19 @@
 ![Little Living 客厅预览](Assets/Room/full-room.png)
 
 
-## 下载与安装
+## 安装与启动
 
-[下载 Little Living（macOS Apple Silicon）](https://github.com/Cyurainya/My-Little-Room/raw/refs/heads/main/downloads/Little-Living-macOS-Apple-Silicon.zip)
+### 方法一：下载安装包
 
-适用于 macOS 13 及以上版本的 Apple Silicon Mac。下载后解压 ZIP，将 `Little Living.app` 拖入“应用程序”文件夹并打开。
+适用于 macOS 13 及以上版本的 Apple Silicon Mac。
+
+1. [点击下载 Little Living](https://github.com/Cyurainya/My-Little-Room/raw/refs/heads/main/downloads/Little-Living-macOS-Apple-Silicon.zip)。
+2. 双击下载的 ZIP 文件，将解压得到的 `Little Living.app` 拖入“应用程序”文件夹。
+3. 在“应用程序”文件夹中双击 Little Living 启动。
 
 应用使用本地签名，尚未经过 Apple 公证。首次打开时，如果 macOS 阻止运行，请在“系统设置 → 隐私与安全性”中找到 Little Living，点击“仍要打开”，然后按提示确认。
 
-## 从源码构建
+### 方法二：从源码构建并启动
 
 先克隆仓库并进入项目目录：
 
@@ -37,7 +41,9 @@ zsh ./build-and-run.command
 
 已构建的 `.app` 可以复制到另一台 Apple Silicon Mac 试用。首次打开时，macOS 可能提示应用来自未认证开发者，因为当前项目使用本地开发签名，尚未配置 Developer ID 分发和 Apple 公证。系统权限按设备分别设置，首次使用时也要在新设备上授权桌面文件访问和辅助功能。
 
-## 第一次使用
+## 使用方式
+
+### 第一次使用
 
 1. 在 macOS 提示时允许 Little Living 访问桌面文件。
 2. 如需显示 Finder 原生右键菜单或控制网易云音乐，请在“系统设置 → 隐私与安全性 → 辅助功能”中添加并启用 Little Living。
