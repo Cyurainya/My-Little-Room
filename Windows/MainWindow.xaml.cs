@@ -37,6 +37,11 @@ public partial class MainWindow : Window
     private TextBlock? clockLabel;
     private string? draggingPath;
     private string? resizingPath;
+    private string? draggingProp;
+    private Point propStart;
+    private Image? propImage;
+    private Vector propOffset;
+    private bool propMoved;
     private Vector dragOffset;
     private Point resizeStart;
     private double resizeStartWidth;
@@ -47,6 +52,7 @@ public partial class MainWindow : Window
     private bool teaBagAdded;
     private bool matchLit;
     private bool drawingWindow;
+    private bool localPlaying;
     private DateTime lastCatClick = DateTime.MinValue;
 
     public MainWindow()
@@ -109,6 +115,7 @@ public partial class MainWindow : Window
             fireImage = AddImage("Effects/fire.png", ArtRect(1715, 705, 125, 150));
         }
         if (teaBagAdded) AddImage("Effects/tea-bag.png", ArtRect(990, 855, 38, 44));
+        else AddImage("Effects/tea-bag.png", ArtRect(994, 950, 34, 40));
         AddImage("Effects/tea-kettle.png", ArtRect(1150, 854, 100, 120));
         AddImage("Effects/matches.png", ArtRect(1500, 700, 64, 55));
         AddImage("Effects/trash-bin.png", ArtRect(1360, 895, 140, 200));
@@ -197,7 +204,7 @@ public partial class MainWindow : Window
 
     private void AddItemVisual(RoomItem item, string asset, Rect rect, bool photo = false)
     {
-        var holder = new Grid { Width = rect.Width, Height = rect.Height, Tag = item, Cursor = Cursors.Hand };
+        var holder = new Grid { Width = rect.Width, Height = rect.Height, Tag = item, Cursor = Cursors.Hand, Background = Brushes.Transparent };
         if (photo && File.Exists(item.Path))
         {
             var picture = new Image { Source = LoadFileImage(item.Path), Stretch = Stretch.UniformToFill, Margin = new Thickness(rect.Width * .14, rect.Height * .17, rect.Width * .14, rect.Height * .23) };
@@ -215,7 +222,7 @@ public partial class MainWindow : Window
 
     private void AddDesktopFile(string path, Rect rect)
     {
-        var panel = new StackPanel { Width = rect.Width, Height = rect.Height, Tag = new RoomItem { Path = path, Kind = "desktop" }, Cursor = Cursors.Hand };
+        var panel = new StackPanel { Width = rect.Width, Height = rect.Height, Tag = new RoomItem { Path = path, Kind = "desktop" }, Cursor = Cursors.Hand, Background = Brushes.Transparent };
         var icon = new Image { Source = Directory.Exists(path) ? null : LoadFileImage(path), Width = 42, Height = 42, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
         if (Directory.Exists(path)) icon.Source = LoadImage("Storage/storage-box.png");
         panel.Children.Add(icon);
@@ -340,6 +347,9 @@ public partial class MainWindow : Window
     private void Room_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         var p = ArtPoint(e.GetPosition(Room));
+        if (new Rect(1500, 700, 64, 55).Contains(p)) { BeginPropDrag("matches", p, "Effects/matches.png", new Rect(1500, 700, 64, 55)); return; }
+        if (new Rect(1150, 854, 100, 120).Contains(p)) { BeginPropDrag("kettle", p, "Effects/tea-kettle.png", new Rect(1150, 854, 100, 120)); return; }
+        if (!teaBagAdded && new Rect(986, 942, 50, 56).Contains(p)) { BeginPropDrag("teaBag", p, "Effects/tea-bag.png", new Rect(994, 950, 34, 40)); return; }
         if (p.X > 1360 && p.X < 1515 && p.Y > 895 && p.Y < 1100) { ShowToast("把文件拖到废纸篓即可移入回收站"); return; }
         if (p.X is > 1280 and < 1470 && p.Y is > 450 and < 750) { lampOn = !lampOn; PlaySound(lampOn ? "lamp-on.wav" : "lamp-off.wav"); SaveState(); RenderRoom(); return; }
         if (p.X is > 1640 and < 1955 && p.Y is > 625 and < 915)
@@ -349,7 +359,6 @@ public partial class MainWindow : Window
             else ShowToast("先点击闹钟旁的火柴");
             return;
         }
-        if (p.X is > 1500 and < 1565 && p.Y is > 695 and < 765) { matchLit = true; PlaySound("match-strike.wav"); RenderRoom(); ShowToast("火柴点燃了，点击壁炉"); return; }
         if (p.X is > 80 and < 370 && p.Y is > 565 and < 790) { ToggleMusic_Click(this, new RoutedEventArgs()); return; }
         if (p.X is > 985 and < 1040 && p.Y is > 940 and < 1005) { teaBagAdded = true; PlaySound("tea-bag.wav"); RenderRoom(); ShowToast("把茶壶移到杯子旁倒水"); return; }
         if (p.X is > 700 and < 940 && p.Y is > 680 and < 850)
@@ -372,6 +381,15 @@ public partial class MainWindow : Window
 
     private void Room_MouseMove(object sender, MouseEventArgs e)
     {
+        if (draggingProp is not null && propImage is not null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            var position = e.GetPosition(Room);
+            var start = new Point(OffsetX + propStart.X * Scale, OffsetY + propStart.Y * Scale);
+            propMoved |= (position - start).Length > 5;
+            Canvas.SetLeft(propImage, position.X - propOffset.X);
+            Canvas.SetTop(propImage, position.Y - propOffset.Y);
+            return;
+        }
         if (drawingWindow && e.LeftButton == MouseButtonState.Pressed)
         {
             var p = ArtPoint(e.GetPosition(Room));
@@ -390,7 +408,45 @@ public partial class MainWindow : Window
 
     private void Room_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (draggingProp is not null)
+        {
+            var prop = draggingProp;
+            var point = ArtPoint(e.GetPosition(Room));
+            draggingProp = null;
+            propImage = null;
+            Room.ReleaseMouseCapture();
+            if (prop == "matches" && propMoved && new Rect(1645, 625, 310, 290).Contains(point))
+            {
+                fireOn = true; PlaySound("match-strike.wav"); PlaySound("fire-on.wav"); SaveState(); ShowToast("壁炉已点燃");
+            }
+            else if (prop == "teaBag" && (!propMoved || new Rect(940, 865, 140, 110).Contains(point)))
+            {
+                teaBagAdded = true; teaReady = false; PlaySound("tea-bag.wav"); ShowToast("茶包放好了，把茶壶拖到杯子上");
+            }
+            else if (prop == "kettle" && (!propMoved || new Rect(940, 865, 140, 110).Contains(point)))
+            {
+                if (teaBagAdded) { teaReady = true; PlaySound("tea-pour.wav"); ShowToast("茶泡好了"); }
+                else ShowToast("先把茶包放进杯子");
+            }
+            else if (prop == "matches") ShowToast("把火柴拖到炉膛点火");
+            RenderRoom();
+            e.Handled = true;
+            return;
+        }
         if (drawingWindow) { drawingWindow = false; Room.ReleaseMouseCapture(); }
+    }
+
+    private void BeginPropDrag(string prop, Point point, string asset, Rect artworkRect)
+    {
+        draggingProp = prop;
+        propStart = point;
+        propMoved = false;
+        var rect = ArtRect(artworkRect.X, artworkRect.Y, artworkRect.Width, artworkRect.Height);
+        var position = new Point(OffsetX + point.X * Scale, OffsetY + point.Y * Scale);
+        propOffset = position - rect.TopLeft;
+        propImage = AddImage(asset, rect);
+        Panel.SetZIndex(propImage, 9);
+        Room.CaptureMouse();
     }
 
     private void Window_DragOver(object sender, DragEventArgs e) => e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -487,14 +543,15 @@ public partial class MainWindow : Window
     private void LocalToggle_Click(object sender, RoutedEventArgs e)
     {
         if (player.Source is null) { if (musicFiles.Count == 0) AddMusic_Click(sender, e); else PlayLocal(0); }
-        else if (player.CanPause) player.Pause(); else player.Play();
+        else if (localPlaying) { player.Pause(); localPlaying = false; }
+        else { player.Play(); localPlaying = true; }
         UpdateNowPlaying();
     }
     private void PlayLocal(int index)
     {
         if (musicFiles.Count == 0) return;
         index = (index % musicFiles.Count + musicFiles.Count) % musicFiles.Count;
-        player.Open(new Uri(musicFiles[index])); player.Play(); UpdateNowPlaying();
+        player.Open(new Uri(musicFiles[index])); player.Play(); localPlaying = true; UpdateNowPlaying();
     }
     private void LocalPrevious_Click(object sender, RoutedEventArgs e) => PlayLocal(CurrentMusicIndex() - 1);
     private void LocalNext_Click(object sender, RoutedEventArgs e) => PlayLocal(CurrentMusicIndex() + 1);

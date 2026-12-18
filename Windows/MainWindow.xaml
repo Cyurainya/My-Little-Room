@@ -5,7 +5,7 @@
         Topmost="True" ShowInTaskbar="True" Background="#1C262E"
         KeyDown="Window_KeyDown" AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
   <Grid x:Name="Root">
-    <Canvas x:Name="Room" ClipToBounds="True" MouseLeftButtonDown="Room_MouseLeftButtonDown"
+    <Canvas x:Name="Room" Background="Transparent" ClipToBounds="True" MouseLeftButtonDown="Room_MouseLeftButtonDown"
             MouseLeftButtonUp="Room_MouseLeftButtonUp" MouseMove="Room_MouseMove" />
     <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,30"
             Padding="14,8" CornerRadius="12" Background="#CC17130F" Visibility="Collapsed">
