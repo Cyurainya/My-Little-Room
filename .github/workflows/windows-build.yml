@@ -1,0 +1,39 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Windows/**'
+      - 'Assets/**'
+      - '.github/workflows/windows-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish Windows x64 app
+        run: dotnet publish Windows/LittleLiving.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Create portable package
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath Little-Living-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Little-Living-Windows-x64
+          path: Little-Living-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach package to tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Little-Living-Windows-x64.zip
+          generate_release_notes: true

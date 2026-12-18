@@ -1,0 +1,17 @@
+<Application x:Class="LittleLiving.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#FFF6E8" />
+    <SolidColorBrush x:Key="Panel" Color="#E52A211B" />
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="Background" Value="#A64B684C" />
+      <Setter Property="BorderBrush" Value="#88F6E8C8" />
+      <Setter Property="Padding" Value="12,7" />
+      <Setter Property="Margin" Value="3" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </Application.Resources>
+</Application>

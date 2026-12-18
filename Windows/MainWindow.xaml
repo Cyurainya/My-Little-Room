@@ -1,0 +1,49 @@
+<Window x:Class="LittleLiving.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Little Living" WindowStyle="None" WindowState="Maximized"
+        Topmost="True" ShowInTaskbar="True" Background="#1C262E"
+        KeyDown="Window_KeyDown" AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
+  <Grid x:Name="Root">
+    <Canvas x:Name="Room" ClipToBounds="True" MouseLeftButtonDown="Room_MouseLeftButtonDown"
+            MouseLeftButtonUp="Room_MouseLeftButtonUp" MouseMove="Room_MouseMove" />
+    <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,30"
+            Padding="14,8" CornerRadius="12" Background="#CC17130F" Visibility="Collapsed">
+      <TextBlock x:Name="ToastText" Foreground="White" FontSize="15" />
+    </Border>
+    <Border x:Name="MusicCard" Width="460" Height="240" HorizontalAlignment="Right" VerticalAlignment="Center"
+            Margin="0,0,48,0" Padding="20" CornerRadius="20" Background="{StaticResource Panel}"
+            BorderBrush="#77E8D0A3" BorderThickness="1" Visibility="Collapsed">
+      <StackPanel>
+        <DockPanel><TextBlock Text="房间音乐" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+          <Button Content="关闭" DockPanel.Dock="Right" Click="CloseMusic_Click" /></DockPanel>
+        <TextBlock Text="房间歌单可播放导入的本地音乐。网易云控制通过 Windows 全局媒体按键发送。"
+                   TextWrapping="Wrap" Foreground="#FFE0D3BC" Margin="0,8,0,10" />
+        <TextBlock x:Name="NowPlaying" Text="请选择音乐或打开网易云音乐" TextWrapping="Wrap"
+                   Foreground="{StaticResource Ink}" Margin="0,0,0,8" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Content="网易云 上一首" Click="NetEasePrevious_Click" />
+          <Button Content="播放 / 暂停" Click="NetEaseToggle_Click" />
+          <Button Content="网易云 下一首" Click="NetEaseNext_Click" />
+          <Button Content="打开网易云" Click="OpenNetEase_Click" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button Content="导入本地音乐" Click="AddMusic_Click" />
+          <Button Content="本地上一首" Click="LocalPrevious_Click" />
+          <Button Content="本地播放 / 暂停" Click="LocalToggle_Click" />
+          <Button Content="本地下一首" Click="LocalNext_Click" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="10,6"
+            CornerRadius="10" Background="#B51B1712">
+      <StackPanel Orientation="Horizontal">
+        <Button Content="＋ 添加文件" Click="AddFiles_Click" />
+        <Button Content="＋ 添加照片" Click="AddPhotos_Click" />
+        <Button Content="♫ 音乐" Click="ToggleMusic_Click" />
+        <Button Content="隐藏房间" Click="Hide_Click" />
+        <Button Content="退出" Click="Exit_Click" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
