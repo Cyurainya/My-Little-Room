@@ -11,39 +11,50 @@
             Padding="14,8" CornerRadius="12" Background="#CC17130F" Visibility="Collapsed">
       <TextBlock x:Name="ToastText" Foreground="White" FontSize="15" />
     </Border>
-    <Border x:Name="MusicCard" Width="460" Height="240" HorizontalAlignment="Right" VerticalAlignment="Center"
-            Margin="0,0,48,0" Padding="20" CornerRadius="20" Background="{StaticResource Panel}"
-            BorderBrush="#77E8D0A3" BorderThickness="1" Visibility="Collapsed">
-      <StackPanel>
-        <DockPanel><TextBlock Text="房间音乐" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-          <Button Content="关闭" DockPanel.Dock="Right" Click="CloseMusic_Click" /></DockPanel>
-        <TextBlock Text="房间歌单可播放导入的本地音乐。网易云控制通过 Windows 全局媒体按键发送。"
-                   TextWrapping="Wrap" Foreground="#FFE0D3BC" Margin="0,8,0,10" />
-        <TextBlock x:Name="NowPlaying" Text="请选择音乐或打开网易云音乐" TextWrapping="Wrap"
-                   Foreground="{StaticResource Ink}" Margin="0,0,0,8" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button Content="网易云 上一首" Click="NetEasePrevious_Click" />
-          <Button Content="播放 / 暂停" Click="NetEaseToggle_Click" />
-          <Button Content="网易云 下一首" Click="NetEaseNext_Click" />
-          <Button Content="打开网易云" Click="OpenNetEase_Click" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button Content="导入本地音乐" Click="AddMusic_Click" />
-          <Button Content="本地上一首" Click="LocalPrevious_Click" />
-          <Button Content="本地播放 / 暂停" Click="LocalToggle_Click" />
-          <Button Content="本地下一首" Click="LocalNext_Click" />
-        </StackPanel>
-      </StackPanel>
-    </Border>
-    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="10,6"
-            CornerRadius="10" Background="#B51B1712">
-      <StackPanel Orientation="Horizontal">
-        <Button Content="＋ 添加文件" Click="AddFiles_Click" />
-        <Button Content="＋ 添加照片" Click="AddPhotos_Click" />
-        <Button Content="♫ 音乐" Click="ToggleMusic_Click" />
-        <Button Content="隐藏房间" Click="Hide_Click" />
-        <Button Content="退出" Click="Exit_Click" />
-      </StackPanel>
-    </Border>
+    <Canvas IsHitTestVisible="True">
+      <Border x:Name="MusicCard" Width="380" Height="490" Padding="22" CornerRadius="22"
+              Background="#F2382B20" BorderBrush="#77E8D0A3" BorderThickness="1" Visibility="Collapsed">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <DockPanel Grid.Row="0" LastChildFill="False">
+            <TextBlock Text="房间音乐" FontSize="16" FontWeight="SemiBold" Foreground="#FFF6E8" VerticalAlignment="Center" />
+            <Button Content="×" DockPanel.Dock="Right" HorizontalAlignment="Right" Width="36" Click="CloseMusic_Click" />
+          </DockPanel>
+          <Grid Grid.Row="1" Margin="0,14,0,16">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <Button x:Name="LocalSource" Content="房间歌单" Grid.Column="0" Click="LocalSource_Click" />
+            <Button x:Name="NetEaseSource" Content="网易云" Grid.Column="1" Click="NetEaseSource_Click" />
+          </Grid>
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+            <Grid Width="72" Height="72" Margin="0,0,16,0">
+              <Ellipse Fill="#151413" Stroke="#8C806F" StrokeThickness="2" />
+              <Ellipse Width="34" Height="34" Fill="#435C45" Stroke="#D3BC8C" />
+              <Ellipse Width="5" Height="5" Fill="#E9D6AE" />
+            </Grid>
+            <StackPanel VerticalAlignment="Center" Width="235">
+              <TextBlock x:Name="NowPlaying" Text="放一首圣诞音乐" TextTrimming="CharacterEllipsis" Foreground="#FFF6E8" FontSize="19" FontWeight="SemiBold" />
+              <TextBlock x:Name="MusicStatus" Text="添加喜欢的歌曲或纯音乐" Foreground="#CFD8CAB3" Margin="0,6,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+          <Grid x:Name="Timeline" Grid.Row="3" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="Elapsed" Text="0:00" Foreground="#D8CBB7" VerticalAlignment="Center" />
+            <Slider x:Name="MusicProgress" Grid.Column="1" Minimum="0" Maximum="1" PreviewMouseLeftButtonUp="MusicProgress_MouseUp" />
+            <TextBlock x:Name="Duration" Grid.Column="2" Text="0:00" Foreground="#D8CBB7" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <ListBox x:Name="Playlist" Grid.Row="4" Background="#40302118" Foreground="#FFF6E8" BorderThickness="0"
+                   SelectionChanged="Playlist_SelectionChanged" />
+          <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,8">
+            <Button Content="⏮" Width="52" ToolTip="上一首" Click="Previous_Click" />
+            <Button x:Name="PlayButton" Content="▶" Width="64" ToolTip="播放或暂停" Click="Play_Click" />
+            <Button Content="⏭" Width="52" ToolTip="下一首" Click="Next_Click" />
+          </StackPanel>
+          <Button x:Name="MusicAction" Grid.Row="6" Content="添加音乐…" HorizontalAlignment="Left" Click="MusicAction_Click" />
+        </Grid>
+      </Border>
+    </Canvas>
   </Grid>
 </Window>

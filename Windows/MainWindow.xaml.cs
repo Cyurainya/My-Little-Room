@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
@@ -53,12 +56,17 @@ public partial class MainWindow : Window
     private bool matchLit;
     private bool drawingWindow;
     private bool localPlaying;
+    private bool netEaseSelected;
+    private bool updatingPlaylist;
+    private readonly System.Windows.Forms.NotifyIcon tray = new();
     private DateTime lastCatClick = DateTime.MinValue;
 
     public MainWindow()
     {
         InitializeComponent();
         LoadState();
+        SetupTray();
+        Closed += (_, _) => { tray.Visible = false; tray.Dispose(); };
         Loaded += (_, _) => { RenderRoom(); clock.Start(); };
         SizeChanged += (_, _) => RenderRoom();
         clock.Tick += (_, _) =>
@@ -346,6 +354,11 @@ public partial class MainWindow : Window
 
     private void Room_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (MusicCard.Visibility == Visibility.Visible)
+        {
+            MusicCard.Visibility = Visibility.Collapsed;
+            return;
+        }
         var p = ArtPoint(e.GetPosition(Room));
         if (new Rect(1500, 700, 64, 55).Contains(p)) { BeginPropDrag("matches", p, "Effects/matches.png", new Rect(1500, 700, 64, 55)); return; }
         if (new Rect(1150, 854, 100, 120).Contains(p)) { BeginPropDrag("kettle", p, "Effects/tea-kettle.png", new Rect(1150, 854, 100, 120)); return; }
@@ -528,6 +541,13 @@ public partial class MainWindow : Window
     private void ToggleMusic_Click(object sender, RoutedEventArgs e)
     {
         MusicCard.Visibility = MusicCard.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        if (MusicCard.Visibility == Visibility.Visible)
+        {
+            var record = ArtRect(85, 570, 280, 215);
+            Canvas.SetLeft(MusicCard, Math.Max(12, Math.Min(record.Right + 12, ActualWidth - MusicCard.Width - 12)));
+            Canvas.SetTop(MusicCard, Math.Max(12, Math.Min(record.Top, ActualHeight - MusicCard.Height - 12)));
+            RefreshPlaylist();
+        }
         UpdateNowPlaying();
     }
     private void CloseMusic_Click(object sender, RoutedEventArgs e) => MusicCard.Visibility = Visibility.Collapsed;
@@ -557,7 +577,65 @@ public partial class MainWindow : Window
     private void LocalNext_Click(object sender, RoutedEventArgs e) => PlayLocal(CurrentMusicIndex() + 1);
     private int CurrentMusicIndex() => player.Source is null ? 0 : Math.Max(0, musicFiles.FindIndex(path =>
         path.Equals(player.Source.LocalPath, StringComparison.OrdinalIgnoreCase)));
-    private void UpdateNowPlaying() => NowPlaying.Text = player.Source is null ? "选择本地音乐，或使用下方按键控制网易云音乐" : $"本地播放 · {Path.GetFileNameWithoutExtension(player.Source.LocalPath)}";
+    private void UpdateNowPlaying()
+    {
+        LocalSource.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(netEaseSelected ? "#594638" : "#48694D"));
+        NetEaseSource.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(netEaseSelected ? "#48694D" : "#594638"));
+        Timeline.Visibility = netEaseSelected ? Visibility.Collapsed : Visibility.Visible;
+        Playlist.Visibility = netEaseSelected ? Visibility.Collapsed : Visibility.Visible;
+        MusicAction.Content = netEaseSelected ? "在网易云中选歌" : "添加音乐…";
+        NowPlaying.Text = netEaseSelected ? "网易云音乐" : player.Source is null ? "放一首圣诞音乐" : Path.GetFileNameWithoutExtension(player.Source.LocalPath);
+        MusicStatus.Text = netEaseSelected ? "打开网易云音乐后使用播放控制" : musicFiles.Count == 0 ? "添加喜欢的歌曲或纯音乐" : localPlaying ? "正在播放" : "已暂停";
+        PlayButton.Content = !netEaseSelected && localPlaying ? "❚❚" : "▶";
+        if (!netEaseSelected)
+        {
+            var duration = player.NaturalDuration.HasTimeSpan ? player.NaturalDuration.TimeSpan : TimeSpan.Zero;
+            Elapsed.Text = FormatTime(player.Position);
+            Duration.Text = FormatTime(duration);
+            if (System.Windows.Input.Mouse.LeftButton == MouseButtonState.Released)
+                MusicProgress.Value = duration.TotalSeconds > 0 ? Math.Clamp(player.Position.TotalSeconds / duration.TotalSeconds, 0, 1) : 0;
+        }
+    }
+
+    private static string FormatTime(TimeSpan time) => $"{(int)time.TotalMinutes}:{time.Seconds:00}";
+    private void RefreshPlaylist()
+    {
+        updatingPlaylist = true;
+        Playlist.Items.Clear();
+        foreach (var path in musicFiles) Playlist.Items.Add(Path.GetFileNameWithoutExtension(path));
+        if (player.Source is not null) Playlist.SelectedIndex = CurrentMusicIndex();
+        updatingPlaylist = false;
+    }
+    private void LocalSource_Click(object sender, RoutedEventArgs e) { netEaseSelected = false; RefreshPlaylist(); UpdateNowPlaying(); }
+    private void NetEaseSource_Click(object sender, RoutedEventArgs e) { netEaseSelected = true; UpdateNowPlaying(); }
+    private void Previous_Click(object sender, RoutedEventArgs e) { if (netEaseSelected) NetEasePrevious_Click(sender, e); else { LocalPrevious_Click(sender, e); RefreshPlaylist(); } }
+    private void Play_Click(object sender, RoutedEventArgs e) { if (netEaseSelected) NetEaseToggle_Click(sender, e); else LocalToggle_Click(sender, e); }
+    private void Next_Click(object sender, RoutedEventArgs e) { if (netEaseSelected) NetEaseNext_Click(sender, e); else { LocalNext_Click(sender, e); RefreshPlaylist(); } }
+    private void MusicAction_Click(object sender, RoutedEventArgs e) { if (netEaseSelected) OpenNetEase_Click(sender, e); else { AddMusic_Click(sender, e); RefreshPlaylist(); } }
+    private void Playlist_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!updatingPlaylist && Playlist.SelectedIndex >= 0) PlayLocal(Playlist.SelectedIndex);
+    }
+    private void MusicProgress_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (player.NaturalDuration.HasTimeSpan) player.Position = TimeSpan.FromSeconds(player.NaturalDuration.TimeSpan.TotalSeconds * MusicProgress.Value);
+    }
+
+    private void SetupTray()
+    {
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add("添加文件到书架…", null, (_, _) => { ShowRoom(); ImportFiles(false); });
+        menu.Items.Add("添加图片到照片墙…", null, (_, _) => { ShowRoom(); ImportFiles(true); });
+        menu.Items.Add("显示房间", null, (_, _) => ShowRoom());
+        menu.Items.Add("隐藏房间", null, (_, _) => Hide_Click(this, new RoutedEventArgs()));
+        menu.Items.Add("退出 Little Living", null, (_, _) => Close());
+        tray.Icon = System.Drawing.SystemIcons.Application;
+        tray.Text = "Little Living";
+        tray.ContextMenuStrip = menu;
+        tray.DoubleClick += (_, _) => ShowRoom();
+        tray.Visible = true;
+    }
+    private void ShowRoom() { Show(); WindowState = WindowState.Maximized; Activate(); }
 
     private const uint KeyeventfKeyup = 0x0002;
     private const ushort VkMediaNextTrack = 0xB0, VkMediaPreviousTrack = 0xB1, VkMediaPlayPause = 0xB3;
