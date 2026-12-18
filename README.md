@@ -7,17 +7,26 @@
 
 ## 安装与启动
 
-### 方法一：下载安装包
+### macOS 安装
 
-适用于 macOS 13 及以上版本的 Apple Silicon Mac。
+适用于 macOS 13 及以上版本的 Apple Silicon Mac（M 系列芯片）。
 
-1. [点击下载 Little Living](https://github.com/Cyurainya/My-Little-Room/raw/refs/heads/main/downloads/Little-Living-macOS-Apple-Silicon.zip)。
+1. 下载 [Little Living macOS 压缩包](downloads/Little-Living-macOS-Apple-Silicon.zip)。
 2. 双击下载的 ZIP 文件，将解压得到的 `Little Living.app` 拖入“应用程序”文件夹。
 3. 在“应用程序”文件夹中双击 Little Living 启动。
 
 应用使用本地签名，尚未经过 Apple 公证。首次打开时，如果 macOS 阻止运行，请在“系统设置 → 隐私与安全性”中找到 Little Living，点击“仍要打开”，然后按提示确认。
 
-### 方法二：从源码构建并启动
+### Windows 安装
+
+适用于 Windows 10 或更新版本的 x64 电脑。Windows 版目前为试用版。
+
+1. 下载 [Little Living Windows 测试压缩包](https://github.com/Cyurainya/My-Little-Room/releases/download/windows-preview-v1/Little-Living-Windows-x64-music-card.zip)。
+2. 解压下载的压缩包。
+3. 双击解压后的 `Little Living.exe` 启动。首次打开时 Windows 可能显示 SmartScreen 提示。
+4. 程序运行后，可以右键任务栏右下角的 Little Living 托盘图标，添加文件、显示或隐藏房间、退出程序。双击托盘图标可以显示房间。
+
+### macOS 从源码构建并启动
 
 先克隆仓库并进入项目目录：
 
@@ -41,7 +50,7 @@ zsh ./build-and-run.command
 
 已构建的 `.app` 可以复制到另一台 Apple Silicon Mac 试用。首次打开时，macOS 可能提示应用来自未认证开发者，因为当前项目使用本地开发签名，尚未配置 Developer ID 分发和 Apple 公证。系统权限按设备分别设置，首次使用时也要在新设备上授权桌面文件访问和辅助功能。
 
-## 使用方式
+## macOS 使用方式
 
 ### 第一次使用
 
@@ -54,7 +63,7 @@ zsh ./build-and-run.command
 
 应用运行在桌面图标之上，所以桌面文件和客厅物件都能在同一个画面中操作。菜单栏提供隐藏客厅的入口，暂时隐藏后即可使用被遮挡的普通桌面区域。
 
-## 房间交互
+## macOS 房间交互
 
 | 区域 | 操作 |
 | --- | --- |
@@ -71,7 +80,7 @@ zsh ./build-and-run.command
 
 书架和照片墙只保存展示记录和原文件路径。添加展示不会复制、移动或隐藏原文件，因此其他应用仍可正常访问。选择“移出书架”或“移出照片墙”会恢复普通桌面图标。收纳盒和废纸篓操作会实际移动原文件。Finder 系统菜单和网易云控制需要辅助功能授权。
 
-## 音乐卡片
+## macOS 音乐卡片
 
 卡片使用圣诞棕色、松绿色和半透明玻璃效果。
 
@@ -84,7 +93,7 @@ zsh ./build-and-run.command
 
 Windows 客户端位于 `Windows/`，复用项目的房间插画、物件图片、字体、音效和音乐素材。当前提供 Windows x64 便携版构建，目标系统为 Windows 10 或更新版本。
 
-每次将 Windows 客户端或素材推送到 `main` 后，GitHub Actions 会构建 `Little-Living-Windows-x64.zip`。在仓库的 Actions 页面打开最近一次成功的 “Build Windows app” 工作流，在 Artifacts 区域下载压缩包并发给朋友。也可以推送 `v` 开头的版本标签，工作流会把压缩包附加到对应的 GitHub Release。
+Windows 测试包由 GitHub Actions 构建，下载入口见上面的 Windows 安装步骤。Windows 客户端源码位于 `Windows/`。
 
 Windows 版保留客厅画面、桌面文件展示、书架与照片墙、拖放整理、回收站、台灯、壁炉、茶具、窗户交互、猫和本地音乐。网易云按钮发送 Windows 全局媒体控制按键，通常可控制正在提供系统媒体会话的网易云客户端。当前版本没有读取网易云歌名或播放状态的接口，也尚未在 Windows 设备上验证不同网易云版本的响应。Windows 客户端目前是便携版，首次启动时可能显示 SmartScreen 提示。
 
