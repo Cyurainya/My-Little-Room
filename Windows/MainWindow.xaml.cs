@@ -7,7 +7,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
+using Ellipse = System.Windows.Shapes.Ellipse;
+using Rectangle = System.Windows.Shapes.Rectangle;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -275,7 +276,7 @@ public partial class MainWindow : Window
                 var width = Math.Clamp(resizeStartWidth + delta / Scale, Math.Min(44, maximumWidth), maximumWidth);
                 item.Width = width;
                 item.Height = Math.Min(width / ratio, 280);
-                if (sender is FrameworkElement element) { element.Width = item.Width * Scale; element.Height = item.Height * Scale; }
+                if (sender is FrameworkElement resizedElement) { resizedElement.Width = item.Width * Scale; resizedElement.Height = item.Height * Scale; }
             }
             return;
         }
@@ -379,7 +380,7 @@ public partial class MainWindow : Window
             frostMarks.Add((mark, Environment.TickCount64 + 13_000));
             return;
         }
-        if (sender is UIElement element && draggingPath is null && e.LeftButton == MouseButtonState.Released && e.RightButton == MouseButtonState.Released)
+        if (sender is FrameworkElement element && draggingPath is null && e.LeftButton == MouseButtonState.Released && e.RightButton == MouseButtonState.Released)
         {
             var p = ArtPoint(e.GetPosition(Room));
             if (p.X is > 700 and < 1230 && p.Y is > 65 and < 560) element.Cursor = Cursors.Pen;
